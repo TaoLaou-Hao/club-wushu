@@ -38,7 +38,14 @@ export function authErrMsg(e) {
   if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) return "Adresse email non confirmée. Consultez votre boîte mail.";
   if (code === 'user_already_exists' || /already registered/i.test(msg)) return 'Un compte existe déjà avec cet email.';
   if (code === 'weak_password' || /password/i.test(msg) && /(short|weak|least)/i.test(msg)) return 'Mot de passe trop faible (10 caractères minimum).';
-  if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || /rate limit/i.test(msg)) return 'Trop de tentatives. Patientez quelques minutes.';
+  const secs = /(\d+)\s*seconds?/i.exec(msg);
+  if (code === 'over_email_send_rate_limit' || (secs && /security purposes|once every/i.test(msg))) {
+    const n = secs ? Number(secs[1]) : 60;
+    const e2 = new Error(`Un email vient déjà d’être envoyé à cette adresse. Patientez ${n} secondes avant de réessayer (vérifiez aussi vos spams).`);
+    e2.retryAfter = n;
+    return e2.message;
+  }
+  if (code === 'over_request_rate_limit' || /rate limit/i.test(msg)) return 'Trop de demandes depuis ce réseau. Patientez quelques minutes.';
   if (code === 'same_password' || /different from the old/i.test(msg)) return "Le nouveau mot de passe doit être différent de l'ancien.";
   if (/failed to fetch|network/i.test(msg)) return 'Connexion impossible. Vérifiez votre réseau.';
   if (code === 'email_address_invalid' || /invalid.*email/i.test(msg)) return 'Adresse email invalide.';
@@ -58,7 +65,7 @@ export async function signUp(email, password, fullName) {
     email, password,
     options: { data: { full_name: fullName }, emailRedirectTo: appUrl() },
   });
-  if (error) throw new Error(authErrMsg(error));
+  if (error) { const x = new Error(authErrMsg(error)); const m = /(\d+) secondes/.exec(x.message); if (m && /email vient/.test(x.message)) x.retryAfter = Number(m[1]); throw x; }
   return !!data.session;
 }
 
