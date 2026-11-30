@@ -67,7 +67,7 @@ Ce document décrit les choix de sécurité de l'application : enseignants, admi
 |---|---|---|
 | `list_users`, `set_user_role`, `delete_user` | Admin | Garde-fou du dernier administrateur |
 | `create_invite_code` | Admin | Code affiché une seule fois |
-| `redeem_invite_code` | Compte connecté en `pending` | 5 essais maximum par heure |
+| `redeem_invite_code` | Compte connecté en `pending` | 10 essais maximum par heure |
 | `set_member_contact` | Staff | Contrôle de longueur des champs |
 | `get_member_contact` | Staff | Chaque lecture est journalisée (`contact_read`) |
 | `generate_sessions`, `resync_course_sessions` | Admin | Ne supprime pas une séance ayant présences ou compte rendu |
@@ -107,7 +107,7 @@ Les fonctions du schéma `private` ne sont accessibles à aucun rôle de l'API.
 - **Usage limité** : de 1 à 20 utilisations par code (1 par défaut).
 - **Expiration** : de 1 à 30 jours, fixée à la création.
 - **Révocation** : un administrateur peut révoquer un code à tout moment.
-- **Limitation des essais** : 5 échecs maximum par heure et par compte. Les essais sont conservés 30 jours puis supprimés.
+- **Limitation des essais** : 10 échecs maximum par heure et par compte. Les essais sont conservés 30 jours puis supprimés.
 - **Rôle figé** : un code ne peut conférer que le rôle `teacher` ou `member`, jamais `admin`.
 - **Code d'activation de fiche** : un code peut être rattaché à une fiche membre précise (usage unique). À son utilisation, le compte est lié automatiquement à cette fiche, si elle n'est pas déjà liée ni anonymisée. Créer un nouveau code d'activation pour une fiche révoque le précédent ; anonymiser la fiche révoque ses codes.
 - **Limite connue** : la limite porte sur le compte, pas sur l'adresse IP. Un attaquant pourrait créer plusieurs comptes ; la protection repose alors sur le nombre de comptes possibles (confirmation d'email) et sur la longueur du code, qui rend l'attaque par essais impraticable.

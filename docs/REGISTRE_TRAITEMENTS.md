@@ -136,7 +136,7 @@ Les mesures détaillées figurent dans `docs/SECURITE.md`. En résumé :
 - **Contrôle d'accès** par rôle, appliqué par la base (RLS) : aucun accès anonyme, rôle admin non attribuable par code, dernier admin protégé ;
 - **Chiffrement** AES-256 des coordonnées, clé dans Supabase Vault, schéma non exposé par l'API ;
 - **Mots de passe** hachés par Supabase Auth, confirmation d'email, longueur minimale de 10 caractères avec lettres et chiffres ;
-- **Codes d'invitation** : 80 bits d'entropie, stockés sous forme de hachage, expiration, révocation, 5 essais par heure et par compte ;
+- **Codes d'invitation** : 80 bits d'entropie, stockés sous forme de hachage, expiration, révocation, 10 essais par heure et par compte ;
 - **Journalisation** des actions sensibles, sans valeurs personnelles ;
 - **Sécurité du site** : Content Security Policy, pas de dépendance externe, pas d'affichage HTML des données ;
 - **Localisation** des données dans l'UE ;
