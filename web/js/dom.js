@@ -178,9 +178,14 @@ export function badge(text, cls = '') {
 }
 
 export function loading(text = 'Chargement…') {
-  return h('p', { class: 'loading', role: 'status' }, text);
+  return h('div', { class: 'skeleton-wrap', role: 'status' },
+    h('span', { class: 'sr-only' }, text),
+    h('div', { class: 'skeleton', 'aria-hidden': 'true' }),
+    h('div', { class: 'skeleton', 'aria-hidden': 'true' }),
+    h('div', { class: 'skeleton short', 'aria-hidden': 'true' }));
 }
 
-export function emptyState(text) {
-  return h('p', { class: 'empty' }, text);
+export function emptyState(text, action) {
+  if (!action) return h('p', { class: 'empty' }, text);
+  return h('div', { class: 'empty' }, h('p', {}, text), action);
 }

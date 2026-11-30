@@ -53,7 +53,11 @@ code { font-size: .85em; word-break: break-all; }
 }
 .nav a:hover, .nav-logout:hover { background: rgba(255,255,255,.18); }
 .nav a[aria-current="page"] { background: #fff; color: var(--accent-dark); font-weight: 700; }
-.nav-logout { margin-left: auto; }
+.nav-sep { margin-left: auto; }
+.nav-secondary { font-size: .92rem; opacity: .92; }
+.nav-logout { border: 1px solid rgba(255,255,255,.5); }
+.skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 200; padding: .6rem 1rem; background: #fff; color: var(--accent-dark); border: 2px solid var(--focus); border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+.skip-link:focus { top: .5rem; }
 .nav-toggle { display: none; min-height: 44px; padding: 0 1rem; background: #fff; color: var(--accent-dark); border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
 .topbar :focus-visible { outline-color: #fff; }
 .view { max-width: 1100px; margin: 0 auto; padding: 1rem; min-height: 70vh; }
@@ -235,10 +239,18 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
 
 /* ---------- Mobile ---------- */
 @media (max-width: 760px) {
-  .nav-toggle { display: inline-flex; align-items: center; }
-  .nav { display: none; flex-direction: column; }
-  .nav.open { display: flex; }
-  .nav a, .nav-logout { width: 100%; margin: 0; }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; flex-basis: auto; gap: 0; flex-wrap: wrap;
+    background: var(--accent-dark); padding: 0 .25rem env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(0,0,0,.25); }
+  .nav a, .nav-toggle { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; font-size: .74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: .4rem .15rem; min-height: 56px; border-radius: 0; margin: 0; }
+  .nav-toggle { display: inline-flex; align-items: center; background: none; color: #fff; font-weight: 600; }
+  .nav[class] .nav-secondary, .nav .nav-logout { display: none; }
+  .nav.open .nav-secondary, .nav.open .nav-logout { display: flex; flex: 1 1 100%; order: -1; justify-content: flex-start;
+    font-size: 1rem; min-height: 48px; padding: 0 1rem; margin: 0; border: 0; border-top: 1px solid rgba(255,255,255,.2); }
+  .nav-sep { margin-left: 0; }
+  .toasts { bottom: 76px; }
+  .update-bar { bottom: 72px; }
   .who { margin-left: auto; }
   .view { padding: .75rem; }
   .week { grid-template-columns: 1fr; }
@@ -247,8 +259,12 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
   .day.empty-day h3 { display: inline; margin-right: .6rem; }
   .day.empty-day p { display: inline; }
   .mcell { min-height: 58px; }
-  .mentry { height: 8px; padding: 0; overflow: hidden; }
+  .mcell { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 3px; }
+  .mday { flex-basis: 100%; }
+  .mentry { width: 14px; height: 14px; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: var(--st); }
   .mentry > * { visibility: hidden; }
+  .mentry.st-done { border-radius: 3px; }
+  .mentry.st-cancelled { background: #fff; border: 2px solid var(--st); text-decoration: none; }
   .mhead { font-size: .7rem; }
   .btn-row .btn { flex: 1 1 auto; }
   .kv { grid-template-columns: 1fr; }
@@ -322,3 +338,14 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
   box-shadow: 0 2px 12px rgba(0,0,0,.25); border-left: 4px solid var(--accent); }
 .admin-alerts { margin: 0 0 1rem; padding: .6rem .9rem; background: #fffaf0; border-left: 4px solid #e0b100; border-radius: var(--radius); }
 .admin-alerts p { margin: .2rem 0; }
+
+/* Chargement (squelettes), états vides, en-tête de présences collant */
+.skeleton-wrap { display: grid; gap: .6rem; padding: .5rem 0; }
+.skeleton { height: 64px; border-radius: var(--radius); background: #e9e6e1; }
+.skeleton.short { width: 60%; height: 40px; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { background: linear-gradient(90deg, #e9e6e1 25%, #f3f1ee 50%, #e9e6e1 75%); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+}
+.empty .btn { margin-top: .4rem; }
+.att-head { position: sticky; top: var(--topbar-h, 0px); z-index: 5; background: var(--card); padding: .4rem 0; border-bottom: 1px solid var(--border); }

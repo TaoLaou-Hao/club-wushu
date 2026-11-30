@@ -19,7 +19,7 @@ import { renderStats } from './views/stats.js';
 import { openViewAsPicker } from './views/viewas.js';
 import { renderInstall } from './views/install.js';
 import { alertsBanner, refreshAlerts } from './alerts.js';
-import { registerServiceWorker } from './pwa.js';
+import { registerServiceWorker, isStandalone } from './pwa.js';
 import * as preview from './preview.js';
 
 const root = document.getElementById('app');
@@ -77,42 +77,54 @@ function buildShell() {
     ['/cours', 'Cours'],
     ['/membres', 'Membres'],
     ['/stats', 'Statistiques'],
-    ['/espace', 'Mon espace'],
-    ...(auth.isAdmin() ? [['/admin', 'Administration']] : []),
-    ['/compte', 'Mon compte'],
-    ['/installer', 'Installer l’appli'],
+    ...(auth.isAdmin() ? [['/admin', 'Admin']] : []),
+    ['/espace', 'Mon espace', true],
+    ['/compte', 'Mon compte', true],
+    ['/installer', 'Installer l’appli', true],
   ] : [
     ['/espace', 'Mon espace'],
     ['/compte', 'Mon compte'],
-    ['/installer', 'Installer l’appli'],
+    ['/installer', 'Installer l’appli', true],
   ];
+  // Déjà installée : le lien d'installation n'a plus d'utilité dans le menu
+  if (isStandalone()) { const i = links.findIndex((l) => l[0] === '/installer'); if (i >= 0) links.splice(i, 1); }
+  const firstSecondary = links.findIndex((l) => l[2]);
   const v = preview.viewAs();
   const role = auth.role();
   const toggle = h('button', {
-    type: 'button', class: 'nav-toggle', 'aria-expanded': 'false', 'aria-controls': 'main-nav',
+    type: 'button', class: 'nav-toggle', 'aria-expanded': 'false',
     onclick: () => {
       const open = navEl.classList.toggle('open');
       toggle.setAttribute('aria-expanded', String(open));
     },
-  }, 'Menu');
+  }, 'Plus');
   navEl = h('nav', { id: 'main-nav', class: 'nav', 'aria-label': 'Navigation principale' },
-    links.map(([path, label]) => h('a', { href: '#' + path, dataset: { path } }, label)),
+    links.map(([path, label, secondary], i) => h('a', { href: '#' + path, dataset: { path }, class: (secondary ? 'nav-secondary' : '') + (i === firstSecondary ? ' nav-sep' : '') }, label)),
     auth.isRealAdmin() && !v ? h('button', { type: 'button', class: 'nav-logout', onclick: () => openViewAsPicker() }, 'Voir comme…') : null,
-    h('button', { type: 'button', class: 'nav-logout', onclick: logout }, 'Déconnexion'));
+    h('button', { type: 'button', class: 'nav-logout', onclick: logout }, 'Déconnexion'),
+    toggle);
   viewBox = h('main', { id: 'view', class: 'view', tabindex: '-1' });
   root.append(
+    h('button', { type: 'button', class: 'skip-link', onclick: () => { viewBox.focus(); } }, 'Aller au contenu'),
     h('header', { class: 'topbar' },
       h('a', { class: 'brand', href: auth.isStaff() ? '#/calendrier' : '#/espace' }, 'Club Wushu – Section technique'),
       h('span', { class: 'who' }, v ? v.name : (p.full_name || 'Utilisateur'), ' ',
         badge(ROLE_LABEL[role] || role, role === 'admin' ? 'badge-admin' : 'badge-teacher')),
-      toggle, navEl),
+      navEl),
     v ? h('div', { class: 'preview-bar', role: 'status' },
       h('span', {}, `Aperçu : vous voyez l’appli comme ${v.name} (${ROLE_LABEL[v.role]}). Lecture seule, aucune modification possible.`),
       h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { preview.exit(); router.go('/calendrier'); } }, 'Quitter l’aperçu')) : '',
     alertsBanner(),
     viewBox,
     legalFooter());
+  syncTopbarHeight();
 }
+
+function syncTopbarHeight() {
+  const tb = document.querySelector('.topbar');
+  if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+}
+window.addEventListener('resize', syncTopbarHeight);
 
 async function routeView() {
   if (!viewBox) return;
@@ -124,6 +136,7 @@ async function routeView() {
   if ((hit.route.opts.admin && !auth.isAdmin()) || (hit.route.opts.staff && !auth.isStaff())) { router.go(home); return; }
   const base = '/' + (path.split('/')[1] || home.slice(1));
   navEl.classList.remove('open');
+  const tg = navEl.querySelector('.nav-toggle'); if (tg) tg.setAttribute('aria-expanded', 'false');
   refreshAlerts();
   navEl.querySelectorAll('a').forEach((a) => {
     if (a.dataset.path === base || (base === '/seance' && a.dataset.path === '/calendrier') || (base === '/membre' && a.dataset.path === '/membres')) a.setAttribute('aria-current', 'page');
@@ -136,6 +149,9 @@ async function routeView() {
     if (!router.isCurrent(t)) return;
     clear(viewBox).appendChild(container);
     window.scrollTo(0, 0);
+    const h1 = container.querySelector('h1');
+    document.title = (h1 && h1.textContent.trim() ? h1.textContent.trim() + ' – ' : '') + 'Club Wushu';
+    viewBox.focus({ preventScroll: true });
   } catch (e) {
     if (!router.isCurrent(t)) return;
     clear(viewBox).appendChild(h('div', { class: 'card' }, h('p', { class: 'form-error', role: 'alert' }, 'Chargement impossible : ' + errText(e))));

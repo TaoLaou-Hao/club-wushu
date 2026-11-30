@@ -95,7 +95,9 @@ export async function renderCalendar(root) {
       if (view.mine) q = q.in('course_id', myIds.length ? myIds : ['00000000-0000-0000-0000-000000000000']);
       const sessions = await unwrap(q);
       if (my !== seq) return;
-      clear(body).appendChild(view.mode === 'week' ? weekView(from, sessions) : monthView(from, a, sessions));
+      clear(body);
+      if (!sessions.length) body.appendChild(emptyState('Aucune séance sur cette période.', isAdmin() ? button('Générer les séances', () => generateModal(load), 'btn-primary') : null));
+      body.appendChild(view.mode === 'week' ? weekView(from, sessions) : monthView(from, a, sessions));
     } catch (e) {
       if (my !== seq) return;
       clear(body);

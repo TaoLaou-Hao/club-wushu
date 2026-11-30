@@ -139,7 +139,7 @@ export async function renderSession(root, { id }) {
     const items = list();
     const present = items.filter((r) => r.present === true).length;
     attBox.append(
-      h('div', { class: 'row-between' },
+      h('div', { class: 'row-between att-head' },
         h('h2', {}, 'Présences'),
         h('span', { class: 'counter', 'aria-live': 'polite' }, `${present} présent${present > 1 ? 's' : ''} / ${items.length}`)));
     if (canManage) {
@@ -152,7 +152,7 @@ export async function renderSession(root, { id }) {
       const no = [...rsvp.values()].filter((x) => x === 'absent').length;
       attBox.append(h('p', { class: 'muted small' }, `Réponses : ${yes} ${yes > 1 ? 'viennent' : 'vient'}, ${no} ${no > 1 ? 'absents prévus' : 'absent prévu'}`));
     }
-    if (!items.length) attBox.append(emptyState('Aucun membre inscrit à ce cours. Inscrivez-les depuis la page Cours.'));
+    if (!items.length) attBox.append(emptyState('Aucun membre inscrit à ce cours.', h('a', { class: 'btn', href: '#/cours' }, 'Gérer les inscriptions')));
     const ul = h('ul', { class: 'att-list' });
     for (const r of items) {
       const label = r.present === true ? 'Présent' : r.present === false ? 'Absent' : 'Non pointé';
