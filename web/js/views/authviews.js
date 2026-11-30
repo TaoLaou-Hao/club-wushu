@@ -69,6 +69,20 @@ export function loginScreen() {
     const submit = h('button', { type: 'submit', class: 'btn btn-primary btn-block' },
       mode === 'login' ? 'Se connecter' : mode === 'signup' ? 'Créer mon compte' : 'Envoyer le lien');
 
+    // Verrouille le bouton pendant le délai imposé par le service d'envoi d'emails (évite les essais perdus).
+    let cooling = false;
+    const label = submit.textContent;
+    function cooldown(sec) {
+      cooling = true; submit.disabled = true;
+      let left = sec;
+      const tick = () => {
+        if (!submit.isConnected) { clearInterval(t); return; }
+        if (left <= 0) { clearInterval(t); cooling = false; submit.disabled = false; submit.textContent = label; return; }
+        submit.textContent = `${label} (dans ${left} s)`; left -= 1;
+      };
+      const t = setInterval(tick, 1000); tick();
+    }
+
     const form = h('form', {
       onsubmit: async (e) => {
         e.preventDefault();
@@ -81,8 +95,9 @@ export function loginScreen() {
             if (pw.value.length < 10) throw new Error('Le mot de passe doit contenir au moins 10 caractères.');
             const direct = await auth.signUp(email.value.trim(), pw.value, name.value.trim());
             if (!direct) {
-              info.textContent = 'Compte créé. Vérifiez votre boîte mail pour confirmer votre adresse, puis connectez-vous.';
+              info.textContent = 'Compte créé. Vérifiez votre boîte mail (et les spams) pour confirmer votre adresse, puis connectez-vous. Inutile de recréer le compte : si le mail n’arrive pas, attendez une minute puis utilisez « Mot de passe oublié ».';
               info.hidden = false;
+              cooldown(60);
             }
           } else {
             await auth.resetPassword(email.value.trim());
@@ -92,8 +107,9 @@ export function loginScreen() {
         } catch (err) {
           msg.textContent = err.message;
           msg.hidden = false;
+          if (err.retryAfter) cooldown(err.retryAfter);
         } finally {
-          submit.disabled = false;
+          if (!cooling) submit.disabled = false;
         }
       },
     },
