@@ -4,7 +4,10 @@ import { h, field, toast, showError, button, badge } from '../dom.js';
 import { go } from '../router.js';
 import { beltDot } from './members.js';
 import * as auth from '../auth.js';
+import { viewAs } from '../preview.js';
 import { ROLE_LABEL } from '../util.js';
+import { pushConfigured, pushSupported, currentSubscription, enablePush, disablePush } from '../push.js';
+import { isStandalone } from '../pwa.js';
 
 export async function renderAccount(root) {
   const p = auth.state.profile;
@@ -46,6 +49,39 @@ export async function renderAccount(root) {
     }
   } catch (e) { practiceCard.append(h('p', { class: 'muted' }, 'Fiche indisponible.')); }
 
+  // Notifications push : administrateur réel uniquement, clé VAPID renseignée
+  let pushCard = null;
+  if (auth.isRealAdmin() && !viewAs() && pushConfigured()) {
+    pushCard = h('div', { class: 'card' }, h('h2', {}, 'Notifications'));
+    const info = h('p', { class: 'muted' });
+    const btn = h('button', { type: 'button', class: 'btn btn-primary' });
+    let on = false;
+    const refresh = async () => {
+      try { on = !!(await currentSubscription()) && Notification.permission === 'granted'; } catch { on = false; }
+      btn.textContent = on ? 'Désactiver les notifications' : 'Activer les notifications';
+      btn.className = 'btn ' + (on ? '' : 'btn-primary');
+    };
+    if (!pushSupported()) {
+      info.textContent = /iPhone|iPad/.test(navigator.userAgent) && !isStandalone()
+        ? 'Sur iPhone, installez d’abord l’appli sur l’écran d’accueil (page « Installer l’appli »), puis rouvrez-la depuis l’icône.'
+        : 'Ce navigateur ne gère pas les notifications.';
+      pushCard.append(info);
+    } else {
+      info.textContent = 'Recevez une alerte pour les comptes à valider et les cours sans enseignant sur cet appareil.';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          if (on) { await disablePush(); toast('Notifications désactivées.', 'success'); }
+          else { await enablePush(); toast('Notifications activées.', 'success'); }
+        } catch (e) { showError(e); }
+        btn.disabled = false;
+        await refresh();
+      });
+      await refresh();
+      pushCard.append(info, h('div', { class: 'btn-row' }, btn));
+    }
+  }
+
   root.append(
     h('h1', {}, 'Mon compte'),
     h('div', { class: 'card' },
@@ -65,6 +101,7 @@ export async function renderAccount(root) {
         },
       }, field('Nom complet', name), h('button', { type: 'submit', class: 'btn btn-primary' }, 'Enregistrer le nom'))),
     practiceCard,
+    ...(pushCard ? [pushCard] : []),
     h('div', { class: 'card' },
       h('h2', {}, 'Changer le mot de passe'),
       h('form', {

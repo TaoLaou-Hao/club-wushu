@@ -1,6 +1,7 @@
 // Authentification, profil et déconnexion automatique après inactivité.
 import { sb } from './supabaseClient.js';
 import { viewAs } from './preview.js';
+import { cleanupPushOnSignOut } from './push.js';
 
 export const state = {
   user: null,
@@ -79,6 +80,7 @@ export async function updatePassword(password) {
 export async function signOut() {
   stopIdle();
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  await cleanupPushOnSignOut(); // avant la fin de session (RLS), sans jamais bloquer
   await sb.auth.signOut();
 }
 

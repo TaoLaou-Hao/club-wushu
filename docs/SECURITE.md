@@ -2,7 +2,7 @@
 
 > **Document modèle à faire valider par le bureau du club. Ce n'est pas un avis juridique.**
 
-Ce document décrit les choix de sécurité de l'application (phase 1 : enseignants et administrateurs). Il sert de référence pour les personnes qui maintiennent l'application et pour la revue trimestrielle. Les règles décrites ici sont celles du fichier `supabase/schema.sql`, qui fait foi.
+Ce document décrit les choix de sécurité de l'application : enseignants, administrateurs, espace membre et notifications des administrateurs. Il sert de référence pour les personnes qui maintiennent l'application et pour la revue trimestrielle. Les règles décrites ici sont celles du fichier `supabase/schema.sql`, qui fait foi.
 
 ---
 
@@ -59,6 +59,7 @@ Ce document décrit les choix de sécurité de l'application (phase 1 : enseigna
 | `audit_log` | Admin | Aucune écriture : seuls les triggers écrivent dans le journal |
 | `private.member_contacts` (coordonnées chiffrées) | **Aucun accès direct** depuis l'API | Via `set_member_contact` et `get_member_contact` : admin, ou enseignant ayant un lien avec le membre. Lecture journalisée, 40 consultations/heure max ; seul un admin peut tout effacer |
 | `private.invite_attempts` (essais de code) | Aucun accès API | Écrit uniquement par la fonction `redeem_invite_code` |
+| `push_subscriptions` (abonnements aux notifications, section 15) | Soi-même, et seulement si admin | Ajout et suppression : soi-même, si admin (garde en base, 5 appareils au maximum). Modification interdite par trigger. Retrait automatique à la rétrogradation |
 
 **Fonctions sensibles et qui peut les appeler :**
 
@@ -118,7 +119,7 @@ Les fonctions du schéma `private` ne sont accessibles à aucun rôle de l'API.
 - Connexion par **email et mot de passe** (confirmation d'email obligatoire, 10 caractères minimum, lettres et chiffres), ou par **Google** (scopes `email`, `profile`, `openid` uniquement).
 - Pas d'autre fournisseur activé.
 - Les jetons de session expirent (durée par défaut de Supabase, environ une heure, renouvelée automatiquement tant que l'utilisateur est actif).
-- **Exigence de conception à vérifier dans le code front** : déconnexion automatique après **30 minutes d'inactivité**. Cette règle n'est pas assurée par la base ; elle doit être implémentée dans le navigateur.
+- Déconnexion automatique après **30 minutes d'inactivité**, implémentée dans le navigateur (`web/js/auth.js`, `IDLE_MS`, horodatage partagé entre onglets). Cette règle n'est pas assurée par la base.
 - Les droits sont vérifiés par la base à chaque requête : un retrait de rôle ou une suppression de compte est effectif immédiatement, même si la session reste ouverte dans le navigateur.
 
 ---
@@ -149,6 +150,7 @@ Les fonctions du schéma `private` ne sont accessibles à aucun rôle de l'API.
 - **Aucun script inline** et **aucune dépendance CDN** : la bibliothèque Supabase est fournie dans `web/vendor/supabase.js`.
 - **Pas d'`innerHTML` avec des données** : les données sont affichées avec `textContent` ou par création d'éléments. Une donnée saisie ne doit jamais être interprétée comme du HTML.
 - Déconnexion après 30 minutes d'inactivité (voir section 6).
+- **Stockage dans le navigateur** : pas de cookie. La bibliothèque Supabase conserve la session (jetons et email du compte) en `localStorage` (`sb-<projet>-auth-token`, plus un secret PKCE temporaire) ; l'appli y ajoute `club_last_activity` (horodatage), `club_view_as` en `sessionStorage` (aperçu admin) et le cache du service worker (fichiers statiques seulement). Conséquence : une faille XSS donnerait accès aux jetons de session, d'où l'importance de la CSP et de l'absence d'`innerHTML`. Inventaire complet : `docs/MENTIONS_LEGALES.md`, section 2.
 - Messages d'erreur génériques côté écran ; le détail technique reste dans la console du serveur.
 
 ---
@@ -162,7 +164,7 @@ Les fonctions du schéma `private` ne sont accessibles à aucun rôle de l'API.
 | Adresse du projet Supabase (`https://<projet>.supabase.co`) | Oui | `web/js/config.js`, secret GitHub |
 | Clé publique `anon` / `publishable` | Oui, par conception (protégée par la RLS) | `web/js/config.js`, secrets GitHub |
 | Code source, schéma SQL, documents | Oui | Dépôt |
-| Clé `service_role` / `secret` | **Non, jamais** | Nulle part dans le projet |
+| Clé `service_role` / `secret` | **Non, jamais** | Uniquement comme secret du Worker Cloudflare (`SUPABASE_SECRET_KEY`). Jamais dans le dépôt, ni dans `config.js`, ni dans le navigateur. Elle n'appelle que deux fonctions, `notify_digest` et `delete_expired_push_subscription`, toutes deux exécutables par `service_role` seul. Rotation : section 15 |
 | Mot de passe de la base | **Non, jamais** | Gestionnaire de mots de passe |
 | Client Secret Google | **Non, jamais** | Supabase uniquement, gestionnaire de mots de passe |
 | Clé de chiffrement `club_data_key` | **Non, jamais** | Supabase Vault, copie dans le gestionnaire de mots de passe |
@@ -180,11 +182,11 @@ Le fichier `.gitignore` fourni exclut déjà `*.sql` (sauf `supabase/*.sql`), `*
 3. **Le plan gratuit n'a pas de sauvegarde automatique utilisable.** La procédure de sauvegarde est décrite dans `README.md` (section j) et reste manuelle.
 4. **Journaux techniques Supabase** : en cas d'erreur de validation, Postgres peut écrire la ligne refusée (nom, année de naissance) dans les journaux du projet Supabase, conservés quelques jours par l'hébergeur. L'interface valide les longueurs avant envoi pour limiter ce cas.
 5. **La purge est manuelle** : `apply_retention` doit être lancée chaque mois.
-5. **La clé de chiffrement ne tourne pas automatiquement.** Aucune fonction de rotation n'existe en phase 1 (voir section 12).
-6. **La limite d'essais de code est par compte**, non par adresse IP (voir section 5).
-7. **La CSP par balise `meta`** ne couvre pas tous les cas (voir section 8).
-8. **Les comptes `pending` non utilisés** peuvent s'accumuler : un administrateur doit les supprimer régulièrement.
-9. **La cohérence de l'anonymisation** : un membre anonymisé garde son identifiant technique dans les présences et les grades (pour les statistiques), mais sans nom, sans coordonnées, sans année de naissance et sans notes.
+6. **La clé de chiffrement ne tourne pas automatiquement.** Aucune fonction de rotation n'existe en phase 1 (voir section 12).
+7. **La limite d'essais de code est par compte**, non par adresse IP (voir section 5).
+8. **La CSP par balise `meta`** ne couvre pas tous les cas (voir section 8).
+9. **Les comptes `pending` non utilisés** peuvent s'accumuler : un administrateur doit les supprimer régulièrement.
+10. **La cohérence de l'anonymisation** : un membre anonymisé garde son identifiant technique dans les présences et les grades (pour les statistiques), mais sans nom, sans coordonnées, sans année de naissance et sans notes.
 
 ---
 
@@ -229,6 +231,7 @@ Une violation de données est une atteinte à la sécurité entraînant la destr
 | Mot de passe de la base | Annuelle, et immédiatement en cas de doute | Project Settings > Database > réinitialiser ; mettre à jour le gestionnaire de mots de passe et les procédures de sauvegarde |
 | Clé publique API | En cas de fuite de la clé `service_role`, ou si la clé publique est jugée compromise | Project Settings > API Keys ; mettre à jour `config.js` et les secrets GitHub ; redéployer |
 | Client Secret Google | Annuelle, ou en cas de doute | Google Cloud > Identifiants ; mettre à jour le fournisseur dans Supabase |
+| Clé secrète Supabase du Worker (`SUPABASE_SECRET_KEY`) | En cas de doute, ou au départ d'une personne ayant accès à Cloudflare | Section 15 (nouvelle clé dans Supabase, `wrangler secret put`, test manuel, révocation de l'ancienne) |
 | Clé de chiffrement `club_data_key` | En cas de compromission uniquement | **Non automatisée en phase 1.** Procédure : créer une nouvelle clé, réencrypter les coordonnées (script à écrire et tester sur une copie), vérifier, puis retirer l'ancienne clé. À faire avec une personne compétente en base de données |
 
 ---
@@ -267,3 +270,44 @@ Un export est un fichier sensible : le transmettre par un canal sûr (remise en 
 - [ ] Registre des traitements et mention d'information relus et à jour.
 - [ ] Registre des incidents et des demandes de droits relu.
 - [ ] Notice aux enseignants rappelée : pas de donnée de santé dans les notes.
+- [ ] Abonnements aux notifications : appareils des anciens administrateurs absents (ils doivent disparaître à la rétrogradation).
+
+---
+
+## 15. Notifications (Web Push)
+
+Les notifications sont réservées aux administrateurs. Elles comprennent un rappel quotidien à 8 h (heure de Paris) : nombre de comptes en attente de validation, et cours sans enseignant à J+1 et J+2. Le déploiement est décrit dans `README.md` (section l) ; le Worker est décrit dans `worker/README.md`.
+
+**Abonnements (table `push_subscriptions`)**
+
+- Un administrateur s'abonne depuis son compte, appareil par appareil, avec 5 abonnements au maximum par compte.
+- La base refuse tout abonnement d'un compte qui n'est pas administrateur, ou pour un autre compte que le sien (garde en base, en plus de la RLS).
+- La RLS limite la lecture, la création et la suppression aux abonnements de l'appelant. Un abonnement ne se modifie pas : on le supprime puis on le recrée.
+- Rétrogradation : quand un compte quitte le rôle `admin`, ses abonnements sont supprimés immédiatement (trigger `push_role_cleanup`).
+- Purge : `apply_retention` supprime les abonnements de plus de 400 jours et ceux des comptes qui ne sont plus administrateurs.
+- Les créations et suppressions d'abonnements sont journalisées, sans l'endpoint ni les clés.
+
+**Contenu des messages**
+
+- Aucune donnée de membre : ni nom, ni email. Le message ne contient que des compteurs et des intitulés de cours, avec date et horaire des séances.
+- Le bandeau affiché dans l'appli à l'administrateur connecté repose sur la fonction `admin_alerts` : lecture seule, réservée aux administrateurs, non journalisée, sans donnée de membre.
+- Le journal technique n'enregistre que des compteurs, jamais l'endpoint ni les clés.
+
+**Worker Cloudflare (`club-wushu-notify`)**
+
+- Déclenché uniquement par cron. Aucune route HTTP publique : une requête reçoit une réponse 404.
+- Il n'appelle que deux fonctions, `notify_digest` et `delete_expired_push_subscription` (purge d'un abonnement expiré), exécutables par `service_role` seul. Sa clé secrète Supabase n'existe que comme secret Cloudflare (`SUPABASE_SECRET_KEY`). Elle n'est jamais dans le dépôt, dans `config.js` ni dans le navigateur.
+- Les journaux n'indiquent que l'hôte et une empreinte courte de l'endpoint. Ils n'enregistrent jamais l'endpoint complet ni les clés.
+- Limite : un endpoint expiré (réponses 404 ou 410) est signalé dans les journaux, mais n'est pas supprimé de la base. Il disparaît à la rétrogradation du compte ou à la purge.
+- Sous-traitant : Cloudflare (Workers et base D1). La base D1 ne contient que des clés anti-doublon, sans donnée personnelle.
+
+**Clés VAPID**
+
+- La clé publique figure dans `web/js/config.js` et dans les secrets du Worker. La clé privée n'existe que dans les secrets du Worker.
+- Changer la paire de clés invalide tous les abonnements existants : les administrateurs doivent se réabonner. À éviter hors compromission.
+
+**Rotation de la clé secrète Supabase**
+
+1. Créer une nouvelle clé secrète dans Supabase (**Settings > API keys**).
+2. Dans `worker/` : `npx wrangler secret put SUPABASE_SECRET_KEY` (prise en compte immédiate).
+3. Lancer un test manuel, puis révoquer l'ancienne clé.

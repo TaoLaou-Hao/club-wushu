@@ -4,13 +4,14 @@ import * as auth from '../auth.js';
 import { sb } from '../supabaseClient.js';
 import { errMsg } from '../util.js';
 import { privacyContent } from './privacy.js';
+import { LEGAL_PAGES, legalFooter } from './legal.js';
 
 const TITLE = 'Club Wushu – Section technique';
 
 function card(...children) {
   return h('main', { class: 'auth-wrap' }, h('div', { class: 'auth-card' },
     h('h1', { class: 'brand-title' }, TITLE), ...children),
-    h('footer', { class: 'footer' }, h('a', { href: '#/confidentialite' }, 'Confidentialité')));
+    legalFooter());
 }
 
 export function setupScreen(libraryMissing) {
@@ -30,7 +31,20 @@ export function setupScreen(libraryMissing) {
 export function privacyStandalone() {
   return h('main', { class: 'auth-wrap' }, h('div', { class: 'auth-card wide' },
     privacyContent(),
-    h('p', {}, h('a', { class: 'btn btn-primary', href: '#/' }, 'Retour'))));
+    h('p', {}, h('a', { class: 'btn btn-primary', href: '#/' }, 'Retour'))),
+  legalFooter());
+}
+
+// Pages d'information accessibles sans connexion (confidentialité, mentions légales, etc.).
+// Retourne null si le chemin n'est pas une page publique.
+export function publicStandalone(path) {
+  if (path === '/confidentialite') return privacyStandalone();
+  const page = LEGAL_PAGES[path];
+  if (!page) return null;
+  return h('main', { class: 'auth-wrap' }, h('div', { class: 'auth-card wide' },
+    page[1](),
+    h('p', {}, h('a', { class: 'btn btn-primary', href: '#/' }, 'Retour'))),
+  legalFooter());
 }
 
 export function errorScreen(message, onLogout) {
@@ -86,6 +100,9 @@ export function loginScreen() {
       mode === 'signup' ? field('Nom complet', name) : null,
       field('Adresse email', email),
       mode !== 'forgot' ? field('Mot de passe', pw, mode === 'signup' ? '10 caractères minimum.' : null) : null,
+      mode === 'signup' ? h('p', { class: 'hint' }, 'En créant un compte, vous acceptez les ',
+        h('a', { href: '#/cgu' }, 'conditions d’utilisation'), '. Vos données sont traitées selon la ',
+        h('a', { href: '#/confidentialite' }, 'politique de confidentialité'), '.') : null,
       msg, info, submit);
 
     const google = h('button', {

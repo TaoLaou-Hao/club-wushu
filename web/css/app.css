@@ -313,3 +313,12 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
 .tofill h2 { margin-top: 0; }
 .tofill-row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .6rem 0; border-top: 1px solid #eadfc6; }
 .tofill-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* PWA : installation, mise à jour, alertes admin */
+.steps { margin: .4rem 0 .8rem; padding-left: 1.3rem; }
+.steps li { margin: .35rem 0; }
+.update-bar { position: fixed; left: .6rem; right: .6rem; bottom: .6rem; z-index: 60; display: flex; flex-wrap: wrap; gap: .5rem 1rem;
+  align-items: center; justify-content: space-between; padding: .6rem .9rem; background: #fff; border-radius: var(--radius);
+  box-shadow: 0 2px 12px rgba(0,0,0,.25); border-left: 4px solid var(--accent); }
+.admin-alerts { margin: 0 0 1rem; padding: .6rem .9rem; background: #fffaf0; border-left: 4px solid #e0b100; border-radius: var(--radius); }
+.admin-alerts p { margin: .2rem 0; }

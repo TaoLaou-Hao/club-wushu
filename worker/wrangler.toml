@@ -1,0 +1,27 @@
+# Worker dédié au projet club-wushu : notifications Web Push quotidiennes.
+# Aucune route HTTP publique : pas de [routes], workers_dev désactivé, fetch() répond 404.
+name = "club-wushu-notify"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+preview_urls = false
+
+# Deux déclenchements UTC ; le code ne continue que s'il est 8 h à Paris
+# (06:00 UTC = 8 h en heure d'été, 07:00 UTC = 8 h en heure d'hiver).
+[triggers]
+crons = ["0 6 * * *", "0 7 * * *"]
+
+# Variables non secrètes.
+[vars]
+SUPABASE_URL = "https://REMPLACER.supabase.co"   # URL du projet Supabase (non secrète)
+# Lien de clic : fixé dans src/messages.js ('#/admin', '#/calendrier'), liste blanche de web/sw.js.
+
+# Base D1 d'anti-doublon. Remplacer database_id par la valeur affichée par `wrangler d1 create`.
+[[d1_databases]]
+binding = "DB"
+database_name = "club-wushu-notify-db"
+database_id = "REMPLACER-PAR-L-ID-D1"
+migrations_dir = "migrations"
+
+# Secrets (wrangler secret put ...) : SUPABASE_SECRET_KEY, VAPID_PRIVATE_KEY,
+# VAPID_PUBLIC_KEY, VAPID_SUBJECT. Jamais dans ce fichier.

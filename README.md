@@ -1,6 +1,6 @@
 # Club Wushu – Section technique : guide d'installation pas à pas
 
-Ce guide explique, étape par étape, comment mettre en service l'application de gestion de la section technique (phase 1 : enseignants et administrateurs uniquement). Il ne suppose aucune connaissance préalable de Supabase ni de GitHub.
+Ce guide explique, étape par étape, comment mettre en service l'application de gestion de la section technique (enseignants, administrateurs et espace membre). Il ne suppose aucune connaissance préalable de Supabase ni de GitHub.
 
 Documents complémentaires :
 
@@ -49,7 +49,7 @@ Documents complémentaires :
 2. Ouvrez le fichier `supabase/schema.sql` du dépôt, copiez tout son contenu et collez-le dans l'éditeur.
 3. Cliquez sur **Run**.
 4. Vérifiez qu'il n'y a pas d'erreur rouge. Un message « Success » ou équivalent doit apparaître.
-5. Exécutez ensuite, **dans l'ordre**, chaque fichier du dossier `supabase/migrations/` (`002_…`, `003_…`, `004_…`, puis `005_…`), de la même façon. Ces migrations peuvent être rejouées sans risque.
+5. Exécutez ensuite, **dans l'ordre**, chaque fichier du dossier `supabase/migrations/` (`002_…`, `003_…`, `004_…`, `005_…`, puis `006_…`), de la même façon. Ces migrations peuvent être rejouées sans risque. La migration `006_…` est celle des notifications (voir la section l).
 
 > Le script crée les tables une seule fois : le réexécuter échouera ou modifiera la base. En cas d'erreur, ne relancez pas le script au hasard et demandez de l'aide avant de rien supprimer.
 
@@ -262,6 +262,23 @@ Un projet mis en pause trop longtemps peut être **supprimé** par Supabase. Gar
 - les administrateurs du projet Supabase peuvent techniquement lire les données déchiffrées : c'est une limite de confiance, à expliquer aux personnes concernées.
 
 **Phase 2 (prévue) :** accès des membres ou de leurs représentants légaux à leur propre fiche (présences, grades) et à leurs coordonnées, avec une nouvelle revue de sécurité et une mise à jour de `docs/REGISTRE_TRAITEMENTS.md`.
+
+---
+
+## l. Notifications administrateurs et installation sur téléphone
+
+Les administrateurs peuvent recevoir sur leur téléphone un rappel quotidien à 8 h (heure de Paris) : comptes en attente de validation et cours sans enseignant à J+1 et J+2. Les messages ne contiennent aucun nom de membre. Le fonctionnement du Worker et les tests sont décrits dans `worker/README.md`.
+
+**Ordre de déploiement** (à suivre dans cet ordre) :
+
+1. **Base Supabase** : dans **SQL Editor**, exécutez `supabase/migrations/006_notifications.sql` (après le schéma et les migrations 002 à 005).
+2. **Worker Cloudflare** : dans le dossier `worker/`, suivez `worker/README.md` (base D1 `club-wushu-notify-db`, clés VAPID, secrets, puis `npx wrangler deploy`). La clé secrète Supabase (`SUPABASE_SECRET_KEY`) se saisit uniquement comme secret Cloudflare, jamais dans le dépôt.
+3. **Clé publique VAPID** : reportez la valeur de `VAPID_PUBLIC_KEY` générée à l'étape 2 dans `web/js/config.js`, à la place de la chaîne vide de `VAPID_PUBLIC_KEY`. Seule la clé publique va dans ce fichier ; la clé privée reste dans les secrets Cloudflare. Tant que ce champ est vide, l'activation des notifications est masquée.
+4. **GitHub Pages** : dans **Settings > Pages**, vérifiez que **Source** est réglée sur **GitHub Actions**. Le workflow `pages.yml` publie le site à chaque modification de `main` ; attendez qu'il soit vert avant de tester.
+
+**Activation par chaque administrateur** : une fois le site publié, chaque administrateur active les notifications depuis son compte, sur l'appareil concerné. Un administrateur peut abonner jusqu'à 5 appareils. Sur iPhone, les notifications ne fonctionnent qu'après installation de l'appli sur l'écran d'accueil, avec iOS 16.4 ou plus récent (page « Installer l'appli »).
+
+**Vérification** : après le premier envoi de 8 h, `npx wrangler tail` (dans `worker/`) affiche le résultat sans donnée personnelle. Un test manuel est décrit dans `worker/README.md`.
 
 ---
 
