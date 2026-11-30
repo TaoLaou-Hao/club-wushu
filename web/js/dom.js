@@ -144,7 +144,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirmer', dang
 
 // Modale formulaire : onSubmit() peut lever une erreur (affichée dans la modale).
 export function formModal({ title, body, submitLabel = 'Enregistrer', danger = false, wide = false, onSubmit }) {
-  const errBox = h('p', { class: 'form-error', role: 'alert', hidden: true });
+  const errBox = h('p', { class: 'form-error', role: 'alert', hidden: true, id: uid('err'), tabindex: '-1' });
   const submit = h('button', { type: 'submit', class: 'btn ' + (danger ? 'btn-danger' : 'btn-primary') }, submitLabel);
   const form = h('form', { novalidate: false }, body, errBox);
   let m;
@@ -153,12 +153,16 @@ export function formModal({ title, body, submitLabel = 'Enregistrer', danger = f
     e.preventDefault();
     submit.disabled = true;
     errBox.hidden = true;
+    form.querySelectorAll('[aria-describedby]').forEach((c) => c.removeAttribute('aria-describedby'));
     try {
       const r = await onSubmit(form);
       if (r !== false) m.close(true);
     } catch (err) {
       errBox.textContent = errText(err);
       errBox.hidden = false;
+      form.setAttribute('aria-describedby', errBox.id);
+      form.querySelectorAll('input:not([type=hidden]),select,textarea').forEach((c) => c.setAttribute('aria-describedby', errBox.id));
+      errBox.focus();
     } finally {
       submit.disabled = false;
     }

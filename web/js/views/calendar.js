@@ -41,7 +41,9 @@ export async function renderCalendar(root) {
   }
 
   const tofill = await toFillPanel();
+  const nextCard = await nextSessionCard(myIds);
   root.append(
+    ...(nextCard ? [nextCard] : []),
     ...(tofill ? [tofill] : []),
     h('div', { class: 'toolbar' },
       h('div', { class: 'toolbar-group' },
@@ -106,6 +108,27 @@ export async function renderCalendar(root) {
     }
   }
   await load();
+}
+
+// Carte « prochaine séance » : accès direct au pointage depuis l'accueil.
+async function nextSessionCard(myIds) {
+  try {
+    let q = sb.from('sessions').select('id,date,start_time,end_time,course:courses(name,location)')
+      .eq('status', 'planned').gte('date', todayIso()).order('date').order('start_time').limit(5);
+    if (myIds.length) q = q.in('course_id', myIds);
+    const rows = await unwrap(q);
+    const now = new Date();
+    const s = rows.find((r) => new Date(`${r.date}T${r.end_time}`) > now);
+    if (!s) return null;
+    const live = s.date === todayIso();
+    return h('section', { class: 'card next-session', 'aria-label': 'Prochaine séance' },
+      h('div', { class: 'row-between' },
+        h('div', {},
+          h('p', { class: 'muted small' }, myIds.length ? 'Ma prochaine séance' : 'Prochaine séance', live ? ' · aujourd’hui' : ''),
+          h('h2', {}, `${s.course ? s.course.name : 'Cours'} · ${hm(s.start_time)}–${hm(s.end_time)}`),
+          h('p', { class: 'muted' }, fmtDay(parseDate(s.date)) + (s.course && s.course.location ? ' · ' + s.course.location : ''))),
+        h('a', { class: 'btn btn-primary', href: `#/seance/${s.id}` }, live ? 'Pointer les présences' : 'Ouvrir la séance')));
+  } catch (e) { return null; }
 }
 
 function groupByDate(sessions) {
