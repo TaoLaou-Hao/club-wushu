@@ -37,7 +37,12 @@ export function authErrMsg(e) {
   if (code === 'invalid_credentials' || /invalid login/i.test(msg)) return 'Email ou mot de passe incorrect.';
   if (code === 'email_not_confirmed' || /not confirmed/i.test(msg)) return "Adresse email non confirmée. Consultez votre boîte mail.";
   if (code === 'user_already_exists' || /already registered/i.test(msg)) return 'Un compte existe déjà avec cet email.';
-  if (code === 'weak_password' || /password/i.test(msg) && /(short|weak|least)/i.test(msg)) return 'Mot de passe trop faible (10 caractères minimum).';
+  if (code === 'weak_password' || /password/i.test(msg) && /(short|weak|least)/i.test(msg)) {
+    const reasons = (e && e.reasons) || [];
+    if (reasons.includes('characters') || /uppercase|lowercase|digit|symbol|character/i.test(msg) && !/at least \d+ char/i.test(msg)) return 'Mot de passe refusé : mélangez minuscules, majuscules, chiffres et un symbole (ex. !?-).';
+    if (reasons.includes('pwned')) return 'Ce mot de passe figure dans une fuite de données connue : choisissez-en un autre.';
+    return 'Mot de passe trop faible (10 caractères minimum).';
+  }
   const secs = /(\d+)\s*seconds?/i.exec(msg);
   if (code === 'over_email_send_rate_limit' || (secs && /security purposes|once every/i.test(msg))) {
     const n = secs ? Number(secs[1]) : 60;
@@ -49,7 +54,7 @@ export function authErrMsg(e) {
   if (code === 'same_password' || /different from the old/i.test(msg)) return "Le nouveau mot de passe doit être différent de l'ancien.";
   if (/failed to fetch|network/i.test(msg)) return 'Connexion impossible. Vérifiez votre réseau.';
   if (code === 'email_address_invalid' || /invalid.*email/i.test(msg)) return 'Adresse email invalide.';
-  return 'Une erreur est survenue. Réessayez.';
+  return 'Une erreur est survenue. Réessayez.' + (code ? ` (code : ${code})` : '');
 }
 
 const appUrl = () => location.origin + location.pathname;
