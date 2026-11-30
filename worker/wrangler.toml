@@ -13,7 +13,7 @@ crons = ["0 6 * * *", "0 7 * * *"]
 
 # Variables non secrètes.
 [vars]
-SUPABASE_URL = "https://REMPLACER.supabase.co"   # URL du projet Supabase (non secrète)
+SUPABASE_URL = "https://adjtayveszjaiqhwnndn.supabase.co"   # URL du projet Supabase (non secrète)
 # Lien de clic : fixé dans src/messages.js ('#/admin', '#/calendrier'), liste blanche de web/sw.js.
 
 # Base D1 d'anti-doublon. Remplacer database_id par la valeur affichée par `wrangler d1 create`.
