@@ -1,0 +1,5 @@
+.dev.vars
+node_modules
+.wrangler
+# Le .gitignore racine ignore *.sql hors supabase/ : on réautorise les migrations D1.
+!migrations/*.sql

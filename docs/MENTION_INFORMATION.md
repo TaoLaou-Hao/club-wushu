@@ -10,6 +10,8 @@
 
 Le club **[NOM DU CLUB]**, [adresse du siège], est responsable du traitement. Pour toute question : **[ADRESSE EMAIL DÉDIÉE]**.
 
+Le club n'a pas désigné de délégué à la protection des données (DPO), cette désignation n'étant pas obligatoire pour son activité [À VALIDER par le bureau]. Les demandes sont traitées par le bureau à l'adresse ci-dessus.
+
 ## Pourquoi ?
 
 Nous utilisons vos données pour :
@@ -20,7 +22,7 @@ Nous utilisons vos données pour :
 - pouvoir vous joindre, ou joindre la personne de contact que vous avez indiquée, en cas de besoin lié à la pratique ;
 - sécuriser l'application (journal des accès et des modifications).
 
-Nous ne faisons **ni publicité, ni revente** de vos données.
+Nous ne faisons **ni publicité, ni revente** de vos données, ni profilage. Aucune décision n'est prise de façon automatisée.
 
 ## Quelles données ?
 
@@ -36,7 +38,7 @@ Nous ne faisons **ni publicité, ni revente** de vos données.
 
 - Le **bureau du club** (administrateurs).
 - Les **enseignants** du club, pour les cours qui leur sont confiés. Ils voient votre identité et vos présences. Vos coordonnées ne sont consultables qu'à la demande, et chaque consultation est enregistrée.
-- Les **prestataires techniques** qui font fonctionner l'application (hébergement et authentification). Ils ne peuvent agir que pour le compte du club et selon ses instructions.
+- Les **prestataires techniques** qui font fonctionner l'application (hébergement, authentification et envoi des notifications aux administrateurs). Ils ne peuvent agir que pour le compte du club et selon ses instructions.
 
 - **Vous-même**, si vous avez un compte : votre espace affiche vos cours, vos présences, vos grades et les comptes rendus des séances (sans les notes internes des enseignants). Vous n'y voyez jamais les données des autres pratiquants.
 
@@ -44,7 +46,9 @@ Nous ne communiquons vos données à personne d'autre, sauf obligation légale.
 
 ## Où sont-elles hébergées ?
 
-Les données sont hébergées dans l'**Union européenne** (Allemagne). Certains prestataires sont des sociétés américaines : le club vérifie les garanties prévues pour ces transferts.
+Les données sont hébergées dans l'**Union européenne** (Francfort, Allemagne). Les prestataires sont des sociétés américaines : Supabase (base de données et connexion), GitHub (publication du site, sans donnée de membre) et Cloudflare (rappels envoyés aux seuls administrateurs). Leurs équipes de support ou leurs propres sous-traitants peuvent accéder aux données depuis l'extérieur de l'Union. Ces transferts sont encadrés par le cadre de protection des données UE–États-Unis (Data Privacy Framework) et/ou par les clauses contractuelles types de la Commission européenne, selon le prestataire. Vous pouvez en obtenir une copie auprès du club.
+
+L'application ne dépose **aucun cookie** ni traceur publicitaire. Elle garde seulement sur votre appareil ce qui est nécessaire pour rester connecté et pour la déconnexion automatique (détail sur la page « Stockage sur votre appareil » de l'application).
 
 ## Combien de temps ?
 
@@ -57,7 +61,7 @@ Les données sont hébergées dans l'**Union européenne** (Allemagne). Certains
 
 - L'exécution de votre **adhésion** au club (organisation des cours, suivi de la pratique).
 - L'**intérêt légitime** du club à sécuriser l'application et ses données.
-- Pour votre **contact d'urgence** : la protection de votre intégrité physique, en cas de besoin.
+- Pour votre **contact d'urgence** : la protection de votre intégrité physique, en cas de besoin. Merci d'informer la personne que vous désignez que ses nom et téléphone sont conservés par le club à cette seule fin.
 
 ## Vos droits
 
@@ -79,6 +83,8 @@ Vous pouvez aussi introduire une réclamation auprès de la **CNIL** (www.cnil.f
 ## Et si vous êtes mineur ?
 
 Votre représentant légal est informé et peut exercer les mêmes droits à votre place. Lorsque vous atteignez l'âge de la majorité, vous pouvez exercer ces droits vous-même.
+
+Si tu as moins de 15 ans, tu n'utilises l'application qu'avec l'accord de ton représentant légal [À VALIDER par le bureau]. Elle sert seulement à voir tes cours, tes présences et tes ceintures, et à dire si tu viens à une séance. Si quelque chose te semble faux, tu peux le dire à ton enseignant ou demander à tes parents d'écrire au club.
 
 ---
 

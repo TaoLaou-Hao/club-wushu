@@ -98,9 +98,10 @@ Aucune communication à des tiers autres que les sous-traitants ci-dessous, sauf
 |---|---|---|---|
 | **Supabase** | Base de données, authentification, stockage des clés (Vault) | **Union européenne (Frankfurt, eu-central-1)** | Société de droit américain. Vérifier le contrat de sous-traitance (DPA) et les garanties de transfert |
 | **GitHub** (Microsoft) | Hébergement du code et publication du site | Le **code** ne contient aucune donnée personnelle. GitHub traite des données techniques de connexion des visiteurs du site (adresse IP, par exemple) | Société de droit américain. Vérifier le DPA |
+| **Cloudflare** | Envoi quotidien des notifications aux administrateurs (Worker) et base d'anti-doublon (D1) | Région de la base D1 : [À VALIDER]. Le Worker ne stocke aucune donnée personnelle ; il traite les abonnements push (section 12) | Société de droit américain. Vérifier le DPA |
 | **Google** (facultatif) | Authentification « Se connecter avec Google » | Hors contrôle du club | Utilisé seulement si la connexion Google est activée. Ne transmet que l'email et le nom (scopes `email` et `profile`) |
 
-**Transferts hors Union européenne.** Supabase et GitHub sont des sociétés américaines. Les données de l'application restent hébergées dans l'UE, mais les sociétés peuvent y accéder depuis les États-Unis dans certains cas (maintenance, support). [À VALIDER] Le bureau doit vérifier que chaque prestataire est couvert par une garantie appropriée : certification au **Data Privacy Framework** ou **clauses contractuelles types**, et que le DPA est signé ou accepté. Conserver les preuves avec le registre.
+**Transferts hors Union européenne.** Supabase, GitHub et Cloudflare sont des sociétés américaines. Les données de l'application restent hébergées dans l'UE, mais les sociétés peuvent y accéder depuis les États-Unis dans certains cas (maintenance, support). [À VALIDER] Le bureau doit vérifier que chaque prestataire est couvert par une garantie appropriée : certification au **Data Privacy Framework** ou **clauses contractuelles types**, et que le DPA est signé ou accepté. Conserver les preuves avec le registre.
 
 ---
 
@@ -118,6 +119,11 @@ Aucune communication à des tiers autres que les sous-traitants ci-dessous, sauf
 | Comptes enseignants | Durée de la fonction, puis suppression. [À VALIDER : proposition, au plus 1 an après la fin de la fonction] | Date de fin de fonction | Suppression du compte (`delete_user`) |
 | Comptes `pending` non utilisés | [À VALIDER : proposition, 3 mois] | Date de création | Suppression manuelle |
 | Sauvegardes (fichiers `pg_dump`) | [À VALIDER : 12 mois glissants maximum] | Date de sauvegarde | Destruction manuelle des plus anciennes |
+| Comptes membres (rôle `member`) | Durée de l'adhésion, puis suppression **en même temps que l'anonymisation de la fiche**. [À VALIDER] | Anonymisation de la fiche | Suppression manuelle du compte (`delete_user`) : `anonymize_member` retire seulement le lien `profile_id`, le compte (email) subsiste sinon |
+| Journaux techniques des hébergeurs (adresses IP, requêtes) | Selon la politique de chaque hébergeur (Supabase, GitHub Pages, Cloudflare). [À VÉRIFIER auprès de l'hébergeur] | — | Hors contrôle direct du club |
+| Stockage dans le navigateur (session, horodatage d'activité, cache) | Jusqu'à la déconnexion ou la nouvelle version (détail : `MENTIONS_LEGALES.md`, section 2) | — | Exempté de consentement (art. 82 LIL), information sur `#/stockage` |
+
+**Purge manuelle :** `apply_retention` n'est pas planifiée ; un administrateur doit la lancer chaque mois (Administration). Sans cela, les durées ci-dessus ne sont pas appliquées.
 
 **Remarque sur les sauvegardes :** une donnée effacée dans l'application peut subsister dans une sauvegarde jusqu'à sa destruction. Le registre doit le mentionner aux personnes qui exercent un droit d'effacement.
 
@@ -136,6 +142,7 @@ Les mesures détaillées figurent dans `docs/SECURITE.md`. En résumé :
 - **Localisation** des données dans l'UE ;
 - **Sauvegardes chiffrées** (AES-256) hors dépôt, et clé de chiffrement sauvegardée séparément ;
 - **Gestion des secrets** : aucun secret dans le dépôt public ;
+- **Stockage navigateur limité** au strict nécessaire, sans cookie ni traceur (inventaire : `MENTIONS_LEGALES.md`, section 2) ;
 - **Revue trimestrielle** et procédure de violation de données (art. 33 et 34).
 
 ---
@@ -159,13 +166,34 @@ Une demande reçue par un enseignant est transmise à l'administrateur. Chaque d
 ## 11. Transferts et violations
 
 - **Violation de données** : procédure dans `docs/SECURITE.md`, section 11. Notification à la CNIL dans les 72 heures si le risque le justifie (art. 33), information des personnes si le risque est élevé (art. 34).
-- **Analyse d'impact** : [À ÉVALUER] Le traitement porte sur des mineurs et des coordonnées ; le bureau doit décider s'il faut réaliser une analyse d'impact (AIPD).
+- **Analyse d'impact** : [À VALIDER par le bureau] Le traitement porte sur des mineurs (personnes vulnérables, un critère de la liste CNIL/CEPD) et des coordonnées. Il n'y a ni traitement à grande échelle, ni surveillance systématique, ni donnée sensible, ni technologie innovante, ni décision automatisée. Un seul critère étant rempli, une AIPD n'est **probablement pas requise**. Conserver cette analyse, datée et signée, avec le registre, et la revoir si le traitement change (par exemple ajout de données de santé, ce qui est exclu).
+- **DPO** : non désigné ; désignation non obligatoire (art. 37 : ni autorité publique, ni suivi à grande échelle, ni données sensibles à grande échelle). [À VALIDER] Référent interne : [À COMPLÉTER].
+- **Contrats de sous-traitance (art. 28)** : [À FAIRE] archiver avec ce registre les DPA acceptés de Supabase, Cloudflare et GitHub, ainsi que la preuve de la garantie de transfert (Data Privacy Framework et/ou clauses contractuelles types, décision 2021/914).
+- **Matrice de conformité** : voir `CONFORMITE_JURIDIQUE.md`.
 
 ---
 
-## 12. Historique des mises à jour
+## 12. Traitement annexe : notifications push aux administrateurs
+
+| Élément | Contenu |
+|---|---|
+| Nom du traitement | Notifications push aux administrateurs (rappels sur appareil) |
+| Finalité | Prévenir les administrateurs, sur l'appareil qu'ils ont choisi, des comptes en attente de validation et des cours sans enseignant à J+1 et J+2 |
+| Personnes concernées | Administrateurs ayant choisi de s'abonner aux notifications |
+| Données | Endpoint du service push du navigateur, clés publiques d'abonnement (p256dh, auth), identifiant du compte administrateur, user-agent tronqué à 160 caractères, date d'abonnement. Le message ne contient aucune donnée de membre |
+| Base légale (art. 6) | Proposition : **6.1.f** intérêt légitime du club à organiser son activité (prévenir les administrateurs). [À VALIDER par le bureau]. L'abonnement est volontaire et peut être supprimé à tout moment |
+| Durée de conservation | Jusqu'au désabonnement ou à la rétrogradation du compte ; 400 jours après la création de l'abonnement au plus (purge `apply_retention`) |
+| Destinataires | Administrateur concerné ; sous-traitant Cloudflare (Worker et base D1, voir section 7) ; service push du navigateur (Apple, Google ou Mozilla selon l'appareil), qui achemine le message chiffré |
+| Transferts hors UE | Cloudflare, Apple, Google et Mozilla sont des sociétés ou services hors UE. [À VALIDER] |
+| Mesures | Abonnements accessibles au seul administrateur concerné (RLS) ; garde de rôle en base ; retrait à la rétrogradation ; Worker sans route HTTP publique ; clé secrète uniquement côté Cloudflare ; journaux sans endpoint ni clé (voir `SECURITE.md`, section 15) |
+
+---
+
+## 13. Historique des mises à jour
 
 | Date | Modification | Par |
 |---|---|---|
 | [À COMPLÉTER] | Création du registre | [NOM] |
 | 2026-11 | Espace membre : accès des pratiquants à leurs propres données, réponses aux séances, codes d'activation | [NOM] |
+| 2026-11 | Notifications push aux administrateurs (traitement annexe, section 12) ; Cloudflare ajouté aux sous-traitants | [NOM] |
+| 2026-11-30 | Matrice de conformité (`CONFORMITE_JURIDIQUE.md`) : conservation des comptes membres, journaux des hébergeurs, stockage navigateur, purge manuelle, AIPD, DPO, DPA, base légale des notifications | [NOM] |

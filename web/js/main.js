@@ -4,8 +4,9 @@ import { h, clear, loading, showError, toast, badge } from './dom.js';
 import { ROLE_LABEL, errMsg as errText } from './util.js';
 import * as auth from './auth.js';
 import * as router from './router.js';
-import { setupScreen, loginScreen, recoveryScreen, pendingScreen, errorScreen, privacyStandalone } from './views/authviews.js';
+import { setupScreen, loginScreen, recoveryScreen, pendingScreen, errorScreen, publicStandalone } from './views/authviews.js';
 import { privacyContent } from './views/privacy.js';
+import { LEGAL_PAGES, legalFooter } from './views/legal.js';
 import { renderCalendar } from './views/calendar.js';
 import { renderSession } from './views/session.js';
 import { renderCourses } from './views/courses.js';
@@ -16,6 +17,9 @@ import { renderAccount } from './views/account.js';
 import { renderSpace } from './views/space.js';
 import { renderStats } from './views/stats.js';
 import { openViewAsPicker } from './views/viewas.js';
+import { renderInstall } from './views/install.js';
+import { alertsBanner, refreshAlerts } from './alerts.js';
+import { registerServiceWorker } from './pwa.js';
 import * as preview from './preview.js';
 
 const root = document.getElementById('app');
@@ -33,7 +37,11 @@ router.register('/stats', renderStats, { staff: true });
 router.register('/admin', renderAdmin, { admin: true });
 router.register('/espace', renderSpace);
 router.register('/compte', renderAccount);
+router.register('/installer', renderInstall);
 router.register('/confidentialite', (el) => { el.appendChild(h('div', { class: 'card' }, privacyContent())); });
+for (const [path, [, content]] of Object.entries(LEGAL_PAGES)) {
+  router.register(path, (el) => { el.appendChild(h('div', { class: 'card' }, content())); });
+}
 
 // ----- Rendu global -----
 function render() {
@@ -46,7 +54,7 @@ function render() {
   }
   if (!auth.state.user) {
     auth.stopIdle();
-    root.appendChild(router.currentPath() === '/confidentialite' ? privacyStandalone() : loginScreen());
+    root.appendChild(publicStandalone(router.currentPath()) || loginScreen());
     return;
   }
   if (!auth.state.profile) {
@@ -54,7 +62,7 @@ function render() {
     return;
   }
   if (auth.state.profile.role === 'pending') {
-    root.appendChild(pendingScreen(refreshProfile, logout));
+    root.appendChild(publicStandalone(router.currentPath()) || pendingScreen(refreshProfile, logout));
     return;
   }
   if (!auth.isRealAdmin()) preview.reset();
@@ -72,9 +80,11 @@ function buildShell() {
     ['/espace', 'Mon espace'],
     ...(auth.isAdmin() ? [['/admin', 'Administration']] : []),
     ['/compte', 'Mon compte'],
+    ['/installer', 'Installer l’appli'],
   ] : [
     ['/espace', 'Mon espace'],
     ['/compte', 'Mon compte'],
+    ['/installer', 'Installer l’appli'],
   ];
   const v = preview.viewAs();
   const role = auth.role();
@@ -99,8 +109,9 @@ function buildShell() {
     v ? h('div', { class: 'preview-bar', role: 'status' },
       h('span', {}, `Aperçu : vous voyez l’appli comme ${v.name} (${ROLE_LABEL[v.role]}). Lecture seule, aucune modification possible.`),
       h('button', { type: 'button', class: 'btn btn-sm', onclick: () => { preview.exit(); router.go('/calendrier'); } }, 'Quitter l’aperçu')) : '',
+    alertsBanner(),
     viewBox,
-    h('footer', { class: 'footer' }, h('a', { href: '#/confidentialite' }, 'Confidentialité')));
+    legalFooter());
 }
 
 async function routeView() {
@@ -113,6 +124,7 @@ async function routeView() {
   if ((hit.route.opts.admin && !auth.isAdmin()) || (hit.route.opts.staff && !auth.isStaff())) { router.go(home); return; }
   const base = '/' + (path.split('/')[1] || home.slice(1));
   navEl.classList.remove('open');
+  refreshAlerts();
   navEl.querySelectorAll('a').forEach((a) => {
     if (a.dataset.path === base || (base === '/seance' && a.dataset.path === '/calendrier') || (base === '/membre' && a.dataset.path === '/membres')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -134,7 +146,7 @@ window.addEventListener('profile-updated', () => render());
 window.addEventListener('hashchange', () => {
   if (!configured || !sb) return;
   if (auth.state.user && auth.state.profile && auth.state.profile.role !== 'pending' && !auth.state.recovery) routeView();
-  else if (!auth.state.user) render(); // bascule connexion <-> confidentialité
+  else if (!auth.state.user || (auth.state.profile && auth.state.profile.role === 'pending')) render(); // bascule écran <-> pages publiques (confidentialité, mentions légales…)
 });
 
 // ----- Session -----
@@ -201,3 +213,4 @@ async function boot() {
   }
 }
 boot();
+registerServiceWorker();

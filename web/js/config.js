@@ -5,3 +5,8 @@
 // Ne mettez JAMAIS ici la clé « service_role ».
 export const SUPABASE_URL = 'https://adjtayveszjaiqhwnndn.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_OATdPCol3krczRK0cJlbrQ_gdQ_F0MP';
+
+// Clé publique VAPID (notifications push). Elle est publique par conception.
+// À remplir après génération de la paire de clés ; si vide, l'activation des notifications est masquée.
+// Ne mettez JAMAIS ici la clé privée.
+export const VAPID_PUBLIC_KEY = '';

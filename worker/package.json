@@ -1,0 +1,14 @@
+{
+  "name": "club-wushu-notify",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker (cron) : digest Web Push du club. Aucune dépendance d'exécution.",
+  "scripts": {
+    "check": "node --check src/index.js && node --check src/webpush.js && node --check src/paris.js && node --check src/messages.js && node --check scripts/generate-vapid.mjs",
+    "test": "node --test test/*.test.mjs",
+    "vapid": "node scripts/generate-vapid.mjs",
+    "dev": "npx wrangler dev --test-scheduled",
+    "deploy": "npx wrangler deploy"
+  },
+  "engines": { "node": ">=20" }
+}
