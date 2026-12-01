@@ -48,7 +48,11 @@ export function errMsg(e) {
   if (code === '23503') return "Action impossible : cet élément est lié à d'autres données.";
   if (code === '23514' || code === '22001' || code === '22P02') return 'Valeur invalide, incohérente ou trop longue.';
   if (/jwt|expired/i.test(msg)) return 'Session expirée. Reconnectez-vous.';
-  return 'Une erreur est survenue. Réessayez.';
+  // Table ou fonction absente : une migration SQL n'a pas été appliquée dans Supabase
+  if (code === 'PGRST205' || code === 'PGRST202' || code === '42P01' || code === '42883' || /schema cache|does not exist/i.test(msg)) {
+    return 'Fonction pas encore activée côté base de données : une mise à jour SQL doit être appliquée par l’administrateur.' + (code ? ` (code : ${code})` : '');
+  }
+  return 'Une erreur est survenue. Réessayez.' + (code ? ` (code : ${code})` : '');
 }
 setErrorFormatter(errMsg);
 
