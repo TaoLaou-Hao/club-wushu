@@ -399,3 +399,28 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
 .next-session { border-left: 4px solid var(--accent); }
 .next-session h2 { margin: .1rem 0 .2rem; }
 .next-session p { margin: 0; }
+
+/* ---------- Simplification : espace membre et séance ---------- */
+.stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .6rem; }
+.stat-tile { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .7rem; background: var(--surface-2); border-radius: 10px; min-width: 0; }
+.stat-val { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+.stat-label { font-size: .78rem; color: var(--muted); }
+.space-fold { padding: 0; }
+.space-fold > summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; font-weight: 700; font-size: 1.05rem; }
+.space-fold > summary::-webkit-details-marker { display: none; }
+.space-fold > summary::after { content: "›"; font-size: 1.6rem; transition: transform .15s; }
+.space-fold[open] > summary::after { transform: rotate(90deg); }
+.fold-body { padding: 0 1rem 1rem; }
+.space-item.is-next { border: 2px solid var(--accent); border-radius: var(--radius); padding: .8rem; background: var(--accent-soft); }
+.next-tag { display: block; font-size: .78rem; font-weight: 700; color: var(--link); text-transform: uppercase; letter-spacing: .04em; }
+.space-item.is-next .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.space-item.is-next .rsvp-btn { min-height: 56px; font-size: 1.05rem; }
+.rsvp-btn.on { background: var(--ok); color: #fff; border-color: var(--ok); }
+.rsvp-btn.rsvp-no.on { background: #8a1c1c; border-color: #8a1c1c; }
+@media (prefers-color-scheme: dark) { .rsvp-btn.on { color: #0b2a17; } .rsvp-btn.rsvp-no.on { color: #fff; } }
+.more-actions { margin-top: .6rem; }
+.more-actions > summary { cursor: pointer; color: var(--link); min-height: 44px; display: flex; align-items: center; }
+.h-small { font-size: 1rem; margin: 0 0 .4rem; }
+.rsvp-btn { border: 1px solid var(--border-strong); }
+.space-item.is-next .rsvp-btn { font-size: 1rem; }
+.stat-label { line-height: 1.2; }

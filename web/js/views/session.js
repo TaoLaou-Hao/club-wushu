@@ -49,7 +49,7 @@ export async function renderSession(root, { id }) {
   const instrBox = h('div', { class: 'card' });
   const attBox = h('div', { class: 'card' });
   const logBox = h('div', { class: 'card' });
-  root.append(h('p', {}, h('a', { href: '#/calendrier' }, '‹ Calendrier')), header, instrBox, attBox, logBox);
+  root.append(h('p', {}, h('a', { href: '#/calendrier' }, '‹ Calendrier')), header, attBox, logBox, instrBox);
 
   if (!canManage) root.insertBefore(h('p', { class: 'form-info' }, 'Lecture seule : vous n’êtes pas habilité à gérer cette séance.'), header);
 
@@ -62,17 +62,17 @@ export async function renderSession(root, { id }) {
         badge(STATUS_LABEL[s.status], 'st-' + s.status)),
       h('p', {}, fmtLong(s.date), ' · ', `${hm(s.start_time)}–${hm(s.end_time)}`),
       h('p', { class: 'muted' }, [s.course && s.course.location, s.course && s.course.level].filter(Boolean).join(' · ')));
-    if (canManage) {
-      header.append(h('div', { class: 'btn-row' },
-        s.status !== 'done' ? button('Marquer terminée', () => setStatus('done'), 'btn-primary') : null,
-        s.status !== 'cancelled' ? button('Annuler la séance', () => setStatus('cancelled'), 'btn-danger-outline') : null,
-        s.status !== 'planned' ? button('Remettre en prévue', () => setStatus('planned')) : null));
+    if (canManage && s.status !== 'done') {
+      header.append(h('div', { class: 'btn-row' }, button('Marquer terminée', () => setStatus('done'), 'btn-primary')));
     }
-    if (admin) {
-      header.append(h('div', { class: 'btn-row admin-zone' },
-        button('Modifier date / horaire', editWhen),
-        button('Supprimer la séance', deleteSession, 'btn-danger-outline')));
-    }
+    // Actions rares : repliées pour ne pas encombrer l'écran
+    const more = [
+      canManage && s.status !== 'cancelled' ? button('Annuler la séance', () => setStatus('cancelled'), 'btn-danger-outline') : null,
+      canManage && s.status !== 'planned' ? button('Remettre en prévue', () => setStatus('planned')) : null,
+      admin ? button('Modifier date / horaire', editWhen) : null,
+      admin ? button('Supprimer la séance', deleteSession, 'btn-danger-outline') : null,
+    ].filter(Boolean);
+    if (more.length) header.append(h('details', { class: 'more-actions' }, h('summary', {}, 'Plus d’options'), h('div', { class: 'btn-row' }, ...more)));
   }
   async function setStatus(status) {
     if (status === 'cancelled' && !(await confirmDialog({ title: 'Annuler la séance', message: 'Voulez-vous vraiment marquer cette séance comme annulée ?', confirmLabel: 'Annuler la séance', danger: true }))) return;
@@ -110,7 +110,7 @@ export async function renderSession(root, { id }) {
   // ===== Intervenant =====
   function drawInstructor() {
     clear(instrBox);
-    instrBox.appendChild(h('h2', {}, 'Intervenant'));
+    instrBox.appendChild(h('h2', { class: 'h-small' }, 'Intervenant'));
     const sel = selectEl([['', 'Aucun intervenant'], ...quals.filter((q) => q.member).map((q) => [q.member_id, fullName(q.member)])],
       s.instructor_id || '', { disabled: !canManage, 'aria-label': 'Intervenant' });
     sel.addEventListener('change', () => setInstructor(sel.value || null, sel));
@@ -145,7 +145,7 @@ export async function renderSession(root, { id }) {
     if (canManage) {
       attBox.append(h('div', { class: 'btn-row' },
         button('Tous présents', allPresent, 'btn-primary'),
-        button('Ajouter un membre non inscrit', addMemberModal)));
+        button('Ajouter un non-inscrit', addMemberModal, 'btn-ghost')));
     }
     if (rsvp.size) {
       const yes = [...rsvp.values()].filter((x) => x === 'present').length;
