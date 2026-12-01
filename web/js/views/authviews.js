@@ -121,11 +121,6 @@ export function loginScreen() {
         h('a', { href: '#/confidentialite' }, 'politique de confidentialité'), '.') : null,
       msg, info, submit);
 
-    const google = h('button', {
-      type: 'button', class: 'btn btn-block',
-      onclick: async () => { try { await auth.signInGoogle(); } catch (err) { showError(err); } },
-    }, 'Continuer avec Google');
-
     const links = h('div', { class: 'auth-links' },
       mode !== 'login' ? linkBtn('Déjà un compte ? Se connecter', () => { mode = 'login'; draw(); }) : null,
       mode !== 'signup' ? linkBtn('Créer un compte', () => { mode = 'signup'; draw(); }) : null,
@@ -134,8 +129,6 @@ export function loginScreen() {
     append(box, [
       h('h2', {}, mode === 'login' ? 'Connexion' : mode === 'signup' ? 'Créer un compte' : 'Mot de passe oublié'),
       form,
-      mode !== 'forgot' ? h('div', { class: 'sep' }, h('span', {}, 'ou')) : null,
-      mode !== 'forgot' ? google : null,
       links]);
   }
   draw();

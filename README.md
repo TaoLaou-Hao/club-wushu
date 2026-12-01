@@ -15,7 +15,6 @@ Documents complémentaires :
 **Ce qu'il vous faut :**
 
 - un compte GitHub ;
-- un compte Google (pour la connexion Google, facultative mais recommandée) ;
 - un gestionnaire de mots de passe (Bitwarden, KeePass, 1Password…) pour stocker les mots de passe et clés ci-dessous.
 
 **Règle d'or : le dépôt GitHub est PUBLIC.** Tout ce qui est commité est visible de tous. Il ne doit donc jamais contenir :
@@ -24,7 +23,6 @@ Documents complémentaires :
 |---|---|
 | Mot de passe de la base de données Supabase | Gestionnaire de mots de passe uniquement |
 | Clé `service_role` (Supabase) | Nulle part dans le projet. Ne jamais la copier |
-| Secret client Google (Client Secret) | Supabase uniquement (étape d) |
 | Clé publique `anon` / `publishable` | `web/js/config.js` (c'est prévu, elle est publique) et secrets GitHub (étape h) |
 | Sauvegardes (fichiers `pg_dump`) | Disque chiffré, jamais dans le dépôt |
 
@@ -73,36 +71,9 @@ Ensuite, menu **Authentication**, puis **URL Configuration** :
 
 ---
 
-## d. Connexion avec Google (facultative)
+## d. Connexion avec Google
 
-### d1. Créer le projet Google Cloud
-
-1. Allez sur **https://console.cloud.google.com** et créez un projet (par exemple `club-wushu`).
-
-### d2. Écran de consentement OAuth
-
-1. Menu **APIs et services**, puis **Écran de consentement OAuth** (ou **Google Auth Platform**).
-2. **Type d'utilisateur** : **Externe**.
-3. Renseignez le nom de l'application, l'email de contact et le nom du club.
-4. **Scopes** : ne gardez que **`email`**, **`profile`** et **`openid`**. N'ajoutez aucun autre accès (pas de Drive, pas de Gmail, etc.).
-5. Une fois configuré, cliquez sur **Publier l'application** (passage « En production »).
-   Sans cette étape, seuls les comptes de test ajoutés à la main peuvent se connecter, et la connexion expire toutes les semaines. Les scopes `email` et `profile` ne demandent pas de vérification Google.
-
-### d3. Créer les identifiants OAuth
-
-1. Menu **Identifiants**, puis **Créer des identifiants**, puis **ID client OAuth**.
-2. **Type d'application** : **Application Web**.
-3. **URI de redirection autorisés** : ajoutez exactement
-   `https://<projet>.supabase.co/auth/v1/callback`
-   (remplacez `<projet>` par la référence de votre projet Supabase, visible dans l'URL du tableau de bord ou dans **Project Settings > General**).
-4. Validez. Google affiche un **Client ID** et un **Client Secret**.
-
-### d4. Les renseigner dans Supabase
-
-1. Dans Supabase : **Authentication > Sign In / Providers > Google**.
-2. Activez le fournisseur, collez le **Client ID** et le **Client Secret**, puis enregistrez.
-
-> **Le Client Secret Google ne va JAMAIS dans le dépôt, ni dans `config.js`.** Il reste dans Supabase et dans votre gestionnaire de mots de passe.
+Retirée le 01/12/2026 : la connexion se fait uniquement par email et mot de passe. Laissez le fournisseur Google **désactivé** dans Supabase (Authentication > Sign In / Providers).
 
 ---
 
@@ -287,8 +258,6 @@ Les administrateurs peuvent recevoir sur leur téléphone un rappel quotidien à
 | Symptôme | Piste |
 |---|---|
 | « Invalid redirect URL » à la connexion | La Site URL ou la Redirect URL de l'étape c ne correspond pas exactement à l'adresse GitHub Pages (barre finale, majuscules). |
-| Google renvoie « redirect_uri_mismatch » | L'URI de l'étape d3 doit être exactement `https://<projet>.supabase.co/auth/v1/callback`. |
-| Connexion Google refusée pour un utilisateur | L'application Google est restée « En test » (étape d2, point 5). |
 | Le site affiche une page vide ou des erreurs de script | Vérifiez `web/js/config.js` (URL et clé publique) et la console du navigateur (touche F12). |
 | Le code d'invitation est refusé | Vérifiez l'expiration, le nombre d'utilisations restantes et la saisie exacte (tirets compris). |
 | Le projet Supabase est en pause | Dans Supabase, cliquez sur **Restore project**, puis relancez le workflow keepalive. |

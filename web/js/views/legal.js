@@ -105,7 +105,7 @@ export function storageContent() {
           'Session de connexion créée par la bibliothèque Supabase : jetons d’accès et de renouvellement, identifiant et email du compte, nom affiché. Permet de rester connecté.',
           'Supprimée à la déconnexion, y compris la déconnexion automatique après 30 minutes d’inactivité. Si le navigateur est fermé sans déconnexion, elle reste sur l’appareil jusqu’à la prochaine ouverture de l’application.'),
         row(`sb-${ref}-auth-token-code-verifier`, 'Stockage local (localStorage)',
-          'Secret temporaire de sécurité (PKCE) utilisé pendant la connexion avec Google, la confirmation d’email ou la réinitialisation du mot de passe. Selon la version de la bibliothèque, des clés voisines se terminant par « -code-verifier » peuvent apparaître.',
+          'Secret temporaire de sécurité (PKCE) utilisé pendant la confirmation d’email ou la réinitialisation du mot de passe. Selon la version de la bibliothèque, des clés voisines se terminant par « -code-verifier » peuvent apparaître.',
           'Le temps de l’opération ; effacé après usage.'),
         row('club_last_activity', 'Stockage local (localStorage)',
           'Date et heure de votre dernière activité (aucune donnée personnelle). Sert à la déconnexion automatique après 30 minutes d’inactivité, y compris entre onglets.',
@@ -122,8 +122,7 @@ export function storageContent() {
     sec('Autres éléments',
       ul(
         'La bibliothèque Supabase peut écrire puis effacer immédiatement une clé de test (commençant par « lswt- ») pour vérifier que le stockage local est disponible.',
-        'Les préférences d’affichage du calendrier sont conservées en mémoire seulement, jamais sur l’appareil.',
-        'Si vous choisissez « Continuer avec Google », la page de connexion de Google peut déposer ses propres cookies sur le domaine de Google, selon la politique de Google. Le club n’y a pas accès.')),
+        'Les préférences d’affichage du calendrier sont conservées en mémoire seulement, jamais sur l’appareil.')),
     sec('Comment les effacer',
       p('Déconnectez-vous pour supprimer la session. Vous pouvez aussi effacer les données du site dans les réglages de votre navigateur (rubrique « données de site » ou « cookies et données de site »). Pour une application installée sur l’écran d’accueil, la désinstaller supprime aussi ces données.')),
     updated());

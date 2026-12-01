@@ -116,7 +116,7 @@ Les fonctions du schéma `private` ne sont accessibles à aucun rôle de l'API.
 
 ## 6. Authentification et sessions
 
-- Connexion par **email et mot de passe** (confirmation d'email obligatoire, 10 caractères minimum, lettres et chiffres), ou par **Google** (scopes `email`, `profile`, `openid` uniquement).
+- Connexion par **email et mot de passe** (confirmation d'email obligatoire, 10 caractères minimum, lettres et chiffres). Aucun fournisseur externe (connexion Google retirée le 01/12/2026).
 - Pas d'autre fournisseur activé.
 - Les jetons de session expirent (durée par défaut de Supabase, environ une heure, renouvelée automatiquement tant que l'utilisateur est actif).
 - Déconnexion automatique après **30 minutes d'inactivité**, implémentée dans le navigateur (`web/js/auth.js`, `IDLE_MS`, horodatage partagé entre onglets). Cette règle n'est pas assurée par la base.
@@ -166,7 +166,6 @@ Les fonctions du schéma `private` ne sont accessibles à aucun rôle de l'API.
 | Code source, schéma SQL, documents | Oui | Dépôt |
 | Clé `service_role` / `secret` | **Non, jamais** | Uniquement comme secret du Worker Cloudflare (`SUPABASE_SECRET_KEY`). Jamais dans le dépôt, ni dans `config.js`, ni dans le navigateur. Elle n'appelle que deux fonctions, `notify_digest` et `delete_expired_push_subscription`, toutes deux exécutables par `service_role` seul. Rotation : section 15 |
 | Mot de passe de la base | **Non, jamais** | Gestionnaire de mots de passe |
-| Client Secret Google | **Non, jamais** | Supabase uniquement, gestionnaire de mots de passe |
 | Clé de chiffrement `club_data_key` | **Non, jamais** | Supabase Vault, copie dans le gestionnaire de mots de passe |
 | Sauvegardes `pg_dump` | **Non, jamais** | Disque chiffré, hors dépôt |
 | Coordonnées ou données de membres (même test) | **Non, jamais** | Nulle part dans le dépôt : utiliser des données fictives |
@@ -230,7 +229,6 @@ Une violation de données est une atteinte à la sécurité entraînant la destr
 |---|---|---|
 | Mot de passe de la base | Annuelle, et immédiatement en cas de doute | Project Settings > Database > réinitialiser ; mettre à jour le gestionnaire de mots de passe et les procédures de sauvegarde |
 | Clé publique API | En cas de fuite de la clé `service_role`, ou si la clé publique est jugée compromise | Project Settings > API Keys ; mettre à jour `config.js` et les secrets GitHub ; redéployer |
-| Client Secret Google | Annuelle, ou en cas de doute | Google Cloud > Identifiants ; mettre à jour le fournisseur dans Supabase |
 | Clé secrète Supabase du Worker (`SUPABASE_SECRET_KEY`) | En cas de doute, ou au départ d'une personne ayant accès à Cloudflare | Section 15 (nouvelle clé dans Supabase, `wrangler secret put`, test manuel, révocation de l'ancienne) |
 | Clé de chiffrement `club_data_key` | En cas de compromission uniquement | **Non automatisée en phase 1.** Procédure : créer une nouvelle clé, réencrypter les coordonnées (script à écrire et tester sur une copie), vérifier, puis retirer l'ancienne clé. À faire avec une personne compétente en base de données |
 

@@ -60,7 +60,7 @@ Elle enregistre uniquement, dans le navigateur, les éléments strictement néce
 | Nom | Emplacement | Contenu et finalité | Durée | Source |
 |---|---|---|---|---|
 | `sb-<projet>-auth-token` (ici `sb-adjtayveszjaiqhwnndn-auth-token`) | localStorage | Session Supabase : jetons d'accès et de renouvellement, identifiant et email du compte, nom affiché. Permet de rester connecté | Supprimée à la déconnexion (y compris automatique après 30 min d'inactivité). Si le navigateur est fermé sans déconnexion, elle reste jusqu'à la prochaine ouverture | `supabaseClient.js` (`persistSession: true`, stockage par défaut de supabase-js) |
-| `sb-<projet>-auth-token-code-verifier` (et clés voisines en `-code-verifier`) | localStorage | Secret PKCE temporaire (connexion Google, confirmation d'email, réinitialisation du mot de passe) | Le temps de l'opération | `supabaseClient.js` (`flowType: 'pkce'`) |
+| `sb-<projet>-auth-token-code-verifier` (et clés voisines en `-code-verifier`) | localStorage | Secret PKCE temporaire (confirmation d'email, réinitialisation du mot de passe) | Le temps de l'opération | `supabaseClient.js` (`flowType: 'pkce'`) |
 | `club_last_activity` | localStorage | Horodatage de la dernière activité, sans donnée personnelle ; déconnexion automatique après 30 min, y compris entre onglets | Supprimé à la déconnexion | `auth.js` |
 | `club_view_as` | sessionStorage | Administrateurs : fiche choisie pour l'aperçu « Voir comme » (rôle, identifiant, nom) | Jusqu'à la sortie de l'aperçu ou la fermeture de l'onglet | `preview.js` |
 | `club-wushu-shell-<version>` | Cache Storage (service worker) | Fichiers statiques de l'application ; aucune réponse de Supabase (autre origine, jamais interceptée) | Remplacé à chaque version | `sw.js` |
@@ -70,7 +70,6 @@ Autres éléments :
 
 - supabase-js peut écrire puis effacer immédiatement une clé de test `lswt-…` pour vérifier la disponibilité du stockage local.
 - Les préférences du calendrier restent en mémoire (`views/calendar.js`), jamais sur l'appareil.
-- « Continuer avec Google » : la page de connexion de Google peut déposer ses propres cookies sur le domaine de Google ; le club n'y a pas accès.
 
 **Correction de la documentation d'architecture.** Contrairement à l'affirmation « seule clé `club_last_activity` », le navigateur conserve aussi la **session Supabase** (qui contient l'email du compte) en localStorage, un secret PKCE temporaire, `club_view_as` en sessionStorage pour les administrateurs, et le cache du service worker. Cela reste exempté de consentement, mais doit être documenté (fait ici et sur `#/stockage`).
 

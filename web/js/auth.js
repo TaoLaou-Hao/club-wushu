@@ -74,11 +74,6 @@ export async function signUp(email, password, fullName) {
   return !!data.session;
 }
 
-export async function signInGoogle() {
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: appUrl() } });
-  if (error) throw new Error(authErrMsg(error));
-}
-
 export async function resetPassword(email) {
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
   if (error) throw new Error(authErrMsg(error));
