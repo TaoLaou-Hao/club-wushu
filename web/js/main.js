@@ -70,6 +70,9 @@ function render() {
   routeView();
 }
 
+// Libellés courts pour la barre du bas mobile (le libellé complet reste lu par les lecteurs d'écran).
+const SHORT = { '/stats': 'Stats' };
+
 function buildShell() {
   const p = auth.state.profile;
   const links = auth.isStaff() ? [
@@ -99,7 +102,8 @@ function buildShell() {
     },
   }, 'Plus');
   navEl = h('nav', { id: 'main-nav', class: 'nav', 'aria-label': 'Navigation principale' },
-    links.map(([path, label, secondary], i) => h('a', { href: '#' + path, dataset: { path }, class: (secondary ? 'nav-secondary' : '') + (i === firstSecondary ? ' nav-sep' : '') }, label)),
+    links.map(([path, label, secondary], i) => h('a', { href: '#' + path, dataset: { path }, class: (secondary ? 'nav-secondary' : '') + (i === firstSecondary ? ' nav-sep' : '') },
+      SHORT[path] ? [h('span', { class: 'nav-long' }, label), h('span', { class: 'nav-short', 'aria-hidden': 'true' }, SHORT[path])] : label)),
     auth.isRealAdmin() && !v ? h('button', { type: 'button', class: 'nav-logout', onclick: () => openViewAsPicker() }, 'Voir comme…') : null,
     h('button', { type: 'button', class: 'nav-logout', onclick: logout }, 'Déconnexion'),
     toggle);

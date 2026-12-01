@@ -1,6 +1,6 @@
 // Calendrier : vue semaine / mois, filtres, génération des séances (admin).
 import { sb, unwrap } from '../supabaseClient.js';
-import { h, clear, button, field, selectEl, formModal, toast, showError, loading, emptyState, badge } from '../dom.js';
+import { h, clear, button, field, selectEl, formModal, toast, showError, loading, emptyState, badge, moreMenu } from '../dom.js';
 import { isAdmin } from '../auth.js';
 import { toFillPanel } from './tofill.js';
 import { fullName, iso, todayIso, parseDate, addDays, mondayOf, fmtDay, fmtMonth, hm, WEEKDAYS, STATUS_LABEL, downloadIcs } from '../util.js';
@@ -124,23 +124,6 @@ function weekLabel(from, to) {
   const left = sameMonth ? String(from.getDate())
     : dm(from, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
   return `${left} – ${dm(to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-}
-
-// Menu des actions rares (export, génération) : un toucher de plus, jamais pour une action fréquente.
-function moreMenu(items) {
-  const menu = h('details', { class: 'menu' },
-    h('summary', { class: 'btn btn-sm btn-icon', 'aria-label': 'Autres actions' }, '⋯'),
-    h('div', { class: 'menu-list', role: 'menu' },
-      items.map(([label, fn]) => h('button', {
-        type: 'button', class: 'menu-item', role: 'menuitem',
-        onclick: () => { menu.open = false; fn(); },
-      }, label))));
-  const outside = (e) => {
-    if (!menu.isConnected) { document.removeEventListener('click', outside); return; }
-    if (menu.open && !menu.contains(e.target)) menu.open = false;
-  };
-  document.addEventListener('click', outside);
-  return menu;
 }
 
 // Carte « prochaine séance » : accès direct au pointage depuis l'accueil.

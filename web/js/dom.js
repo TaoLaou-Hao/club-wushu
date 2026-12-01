@@ -193,3 +193,21 @@ export function emptyState(text, action) {
   if (!action) return h('p', { class: 'empty' }, text);
   return h('div', { class: 'empty' }, h('p', {}, text), action);
 }
+
+// Menu des actions rares (export, génération) : un toucher de plus, jamais pour une action fréquente.
+export function moreMenu(items) {
+  const menu = h('details', { class: 'menu' },
+    h('summary', { class: 'btn btn-sm btn-icon', 'aria-label': 'Autres actions' }, '⋯'),
+    h('div', { class: 'menu-list', role: 'menu' },
+      items.map(([label, fn]) => h('button', {
+        type: 'button', class: 'menu-item', role: 'menuitem',
+        onclick: () => { menu.open = false; fn(); },
+      }, label))));
+  const outside = (e) => {
+    if (!menu.isConnected) { document.removeEventListener('click', outside); return; }
+    if (menu.open && !menu.contains(e.target)) menu.open = false;
+  };
+  document.addEventListener('click', outside);
+  return menu;
+}
+
