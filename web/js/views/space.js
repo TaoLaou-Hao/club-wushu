@@ -8,6 +8,11 @@ function card(title, ...children) {
   return h('section', { class: 'card space-card' }, h('h2', {}, title), ...children);
 }
 
+// Section repliée par défaut : l'essentiel reste visible, le détail est à un toucher.
+function fold(title, ...children) {
+  return h('details', { class: 'card space-fold' }, h('summary', {}, title), h('div', { class: 'fold-body' }, ...children));
+}
+
 // ---------- iCalendar ----------
 const icsEsc = (s) => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 function icsFold(line) {
@@ -51,11 +56,16 @@ function downloadIcs(sessions) {
 // ---------- Sections ----------
 function headerCard(data) {
   const cur = data.grades[0];
+  const st = data.stats;
+  const pct = st.sessions_90d > 0 ? Math.round((st.present_90d / st.sessions_90d) * 100) : null;
+  const streak = streakOf(data.history);
+  const tile = (label, value) => h('div', { class: 'stat-tile' }, h('span', { class: 'stat-val' }, value), h('span', { class: 'stat-label' }, label));
   return h('section', { class: 'card space-card space-hello' },
     h('h1', {}, `Bonjour ${data.member.first_name}`),
-    h('p', { class: 'space-grade' }, cur
-      ? ['Grade actuel : ', beltDot(cur), ' ', h('strong', {}, cur.name)]
-      : 'Aucun grade pour le moment'));
+    h('div', { class: 'stat-strip' },
+      tile('Grade', cur ? [beltDot(cur), ' ', cur.name] : '—'),
+      tile('Présence (3 mois)', pct === null ? '—' : `${pct} %`),
+      tile('Série', streak > 0 ? `${streak} d’affilée` : '—')));
 }
 
 function progressCard(data) {
@@ -73,14 +83,15 @@ function progressCard(data) {
       isCur ? h('span', { class: 'belt-tag' }, 'Actuel') : null,
       isNext ? h('span', { class: 'belt-tag' }, 'Prochain objectif') : null));
   }
-  return card('Ma progression',
+  return fold('Ma progression',
     data.belts.length ? path : emptyState('Aucune ceinture définie.'),
     h('h3', {}, 'Historique des grades'),
     data.grades.length
       ? h('ul', { class: 'plain-list' }, data.grades.map((g) => h('li', {},
         h('span', { class: 'muted' }, fmtShort(g.date)), ' · ', beltDot(g), ' ', h('strong', {}, g.name),
         g.note ? h('span', { class: 'muted' }, ` – ${g.note}`) : null)))
-      : emptyState('Aucun grade enregistré.'));
+      : emptyState('Aucun grade enregistré.'),
+    h('p', { class: 'muted small' }, `Présences au total : ${data.stats.present_total}` + (data.stats.first_presence ? ` · pratiquant depuis ${fmtShort(data.stats.first_presence)}` : '')));
 }
 
 function streakOf(history) {
@@ -134,10 +145,12 @@ function upcomingCard(data) {
     btns[1].classList.toggle('on', s.rsvp === 'absent');
   }
 
+  const firstId = (data.upcoming.find((x) => x.status !== 'cancelled') || {}).id;
   for (const s of data.upcoming) {
     const cancelled = s.status === 'cancelled';
-    const li = h('li', { class: 'space-item' + (cancelled ? ' is-cancelled' : '') },
+    const li = h('li', { class: 'space-item' + (cancelled ? ' is-cancelled' : '') + (s.id === firstId ? ' is-next' : '') },
       h('div', { class: 'space-item-head' },
+        s.id === firstId ? h('span', { class: 'next-tag' }, 'Prochaine séance') : null,
         h('strong', {}, fmtDay(s.date)), ' ', h('span', {}, `${hm(s.start_time)}–${hm(s.end_time)}`),
         cancelled ? [' ', badge('Annulée', 'badge-off')] : null),
       h('div', {}, s.course, s.location ? h('span', { class: 'muted' }, ` · ${s.location}`) : null),
@@ -159,13 +172,13 @@ function upcomingCard(data) {
   const actions = planned.length
     ? h('div', { class: 'btn-row' }, button('Ajouter à mon agenda (.ics)', () => downloadIcs(planned), 'btn-ghost'))
     : null;
-  return card('Mes prochaines séances', body, actions);
+  return card('Prochaines séances', body, actions);
 }
 
 function coursesCard(data) {
-  if (!data.courses.length) return card('Mes cours', emptyState('Vous n’êtes inscrit à aucun cours pour le moment.'));
+  if (!data.courses.length) return fold('Mes cours', emptyState('Vous n’êtes inscrit à aucun cours pour le moment.'));
   const sorted = [...data.courses].sort((a, b) => a.weekday - b.weekday || a.start_time.localeCompare(b.start_time));
-  return card('Mes cours', h('ul', { class: 'space-list' }, sorted.map((c) => h('li', { class: 'space-item' },
+  return fold('Mes cours', h('ul', { class: 'space-list' }, sorted.map((c) => h('li', { class: 'space-item' },
     h('div', { class: 'space-item-head' }, h('strong', {}, WEEKDAYS[c.weekday - 1]), ' ', `${hm(c.start_time)}–${hm(c.end_time)}`),
     h('div', {}, c.name, c.level ? h('span', { class: 'muted' }, ` · ${c.level}`) : null),
     c.location ? h('div', { class: 'muted small' }, c.location) : null,
@@ -173,8 +186,8 @@ function coursesCard(data) {
 }
 
 function historyCard(data) {
-  if (!data.history.length) return card('Historique', emptyState('Aucune séance passée pour le moment.'));
-  return card('Historique', h('ul', { class: 'space-list' }, data.history.map((s) => {
+  if (!data.history.length) return fold('Historique', emptyState('Aucune séance passée pour le moment.'));
+  return fold('Historique', h('ul', { class: 'space-list' }, data.history.map((s) => {
     const pres = s.present === true ? badge('Présent', 'badge-ok')
       : s.present === false ? badge('Absent', 'badge-off')
         : h('span', { class: 'muted small' }, 'Non noté');
@@ -196,7 +209,7 @@ function historyCard(data) {
 
 function techniquesCard(data) {
   const list = [...(data.techniques_90d || [])].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr'));
-  return card('Techniques travaillées (90 jours)', list.length
+  return fold('Techniques travaillées (90 jours)', list.length
     ? h('div', { class: 'chips' }, list.map((t) => h('span', { class: 'chip-tag', title: t.category || null },
       t.name, h('span', { class: 'chip-count' }, ` × ${t.count}`))))
     : emptyState('Aucune technique enregistrée sur les 90 derniers jours.'));
@@ -235,7 +248,7 @@ function dataCard() {
       toast('Fichier téléchargé.', 'success');
     } catch (e) { showError(e); } finally { exportBtn.disabled = false; }
   });
-  return card('Mes données',
+  return fold('Mes données',
     h('div', { class: 'btn-row' }, button('Mes coordonnées', openContact), exportBtn),
     h('p', { class: 'muted small' }, 'Vous pouvez demander à un administrateur du club de corriger ou de supprimer vos données. ',
       h('a', { href: '#/confidentialite' }, 'En savoir plus sur la confidentialité'), '.'));
@@ -255,6 +268,6 @@ export async function renderSpace(root) {
   data.history = data.history || [];
   data.stats = data.stats || { sessions_90d: 0, present_90d: 0, present_total: 0, first_presence: null };
   root.append(
-    headerCard(data), progressCard(data), attendanceCard(data), upcomingCard(data),
-    coursesCard(data), historyCard(data), techniquesCard(data), dataCard());
+    headerCard(data), upcomingCard(data),
+    coursesCard(data), historyCard(data), progressCard(data), techniquesCard(data), dataCard());
 }
