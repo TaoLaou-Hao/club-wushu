@@ -278,6 +278,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
   .mday { flex-basis: 100%; }
   .mentry { width: 14px; height: 14px; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: var(--st); }
   .mentry > * { visibility: hidden; }
+  .mentry { font-size: 0; }
   .mentry.st-done { border-radius: 3px; }
   .mentry.st-cancelled { background: var(--surface); border: 2px solid var(--st); text-decoration: none; }
   .mhead { font-size: .7rem; }
@@ -435,3 +436,82 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); f
 .brand { border-left: 4px solid var(--brand-red); padding-left: .5rem; }
 .att-row.is-absent .att-state { background: var(--off); }
 .progress-fill { background: var(--gold-strong); }
+
+/* ---------- Refonte 01/12/2026 : calendrier compact, comptes en cartes, en-tête mobile ---------- */
+.badge-warn { background: var(--warn-soft); color: var(--warn); }
+.btn-danger-text { color: var(--danger); }
+.btn-danger-text:hover { background: var(--danger-soft); }
+.page-title { margin-bottom: .4rem; }
+
+/* Prochaine séance : texte à gauche, action à droite (dessous sur mobile) */
+.next-session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding: .8rem 1rem; }
+.next-main { min-width: 0; flex: 1 1 220px; }
+.next-kicker { margin: 0; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.next-session h2 { margin: .1rem 0 0; font-size: 1.15rem; }
+.next-when { margin: 0; font-weight: 600; }
+
+/* Barre du calendrier : navigation | affichage + actions | filtres */
+.cal-bar { display: grid; grid-template-columns: 1fr auto; gap: .5rem .8rem; align-items: center; margin: 0 0 .6rem; }
+.cal-nav { display: flex; align-items: center; gap: .3rem; min-width: 0; }
+.cal-nav .cal-title { flex: 1; text-align: center; margin: 0; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-nav .btn-icon { flex: none; border-color: transparent; background: transparent; }
+.cal-controls { display: flex; align-items: center; gap: .4rem; justify-content: flex-end; }
+.cal-controls .seg { min-height: 36px; padding: 0 .8rem; font-size: .92rem; }
+.cal-filters { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; }
+.cal-filters select { flex: 1 1 auto; width: auto; min-height: 40px; }
+.cal-filters .chip { min-height: 40px; flex: none; }
+.legend[hidden] { display: none; }
+
+/* Menu « ⋯ » (actions rares) */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 15; min-width: 250px; padding: .3rem; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: grid; }
+.menu-item { min-height: 44px; padding: 0 .8rem; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); }
+
+/* Séance dans la semaine : heure + état sur une ligne */
+.sess-top { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.sess .sess-top .badge { margin: 0; }
+.sess-instr.none { font-style: italic; }
+
+/* Admin : comptes en cartes */
+.help { margin: 0 0 .8rem; }
+.help > summary { cursor: pointer; color: var(--link); min-height: 40px; display: flex; align-items: center; font-size: .92rem; }
+.help-list { margin: .2rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .9rem; }
+.account-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.account { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: .75rem .9rem; display: grid; gap: .55rem; min-width: 0; }
+.account.is-pending { box-shadow: inset 4px 0 0 var(--gold-strong), var(--shadow); }
+.account-head { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem;
+  background: var(--surface-2); color: var(--text); }
+.account-id { display: flex; flex-direction: column; min-width: 0; }
+.account-name { font-weight: 700; }
+.you { font-weight: 400; color: var(--muted); }
+.account-email { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.account-role { display: flex; gap: .4rem; align-items: center; }
+.account-role select { flex: 1; width: auto; min-height: 40px; }
+.account-meta { margin: 0; color: var(--muted); font-size: .8rem; }
+
+@media (max-width: 760px) {
+  /* En-tête : une seule ligne, nom complet dans « Mon compte » */
+  .topbar { flex-wrap: nowrap; padding: .45rem .75rem; }
+  .brand { white-space: nowrap; }
+  .brand-sub, .who-name { display: none; }
+  .who .badge { font-size: .72rem; }
+  h1, .page-title { font-size: 1.35rem; }
+  /* Onglets admin : une ligne qui défile */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; padding: 0 .8rem; white-space: nowrap; }
+  .account-list { grid-template-columns: 1fr; }
+  .cal-bar { grid-template-columns: 1fr; }
+  .cal-controls { justify-content: space-between; }
+  .cal-controls .seg-group { flex: 1; }
+  .cal-controls .seg { flex: 1; }
+  .next-cta { flex: 1 1 100%; }
+  /* Tableaux restants (codes, journal) : libellé au-dessus de la valeur */
+  .table.responsive td { flex-direction: column; gap: 0; }
+  .table.responsive td[data-label]::before { font-size: .75rem; font-weight: 600; }
+}

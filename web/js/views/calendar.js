@@ -3,7 +3,7 @@ import { sb, unwrap } from '../supabaseClient.js';
 import { h, clear, button, field, selectEl, formModal, toast, showError, loading, emptyState, badge } from '../dom.js';
 import { isAdmin } from '../auth.js';
 import { toFillPanel } from './tofill.js';
-import { fullName, iso, todayIso, parseDate, addDays, mondayOf, fmtDay, fmtMonth, fmtShort, hm, WEEKDAYS, STATUS_LABEL, downloadIcs } from '../util.js';
+import { fullName, iso, todayIso, parseDate, addDays, mondayOf, fmtDay, fmtMonth, hm, WEEKDAYS, STATUS_LABEL, downloadIcs } from '../util.js';
 
 // Préférences de vue conservées en mémoire seulement (pas de localStorage).
 const view = { mode: 'week', anchor: new Date(), course: '', mine: false };
@@ -21,7 +21,12 @@ export async function renderCalendar(root) {
   const courseSel = selectEl([['', 'Tous les cours'], ...courses.map((c) => [c.id, c.name])], view.course, {
     onchange: () => { view.course = courseSel.value; load(); }, 'aria-label': 'Filtrer par cours',
   });
-  const mineCb = h('input', { type: 'checkbox', checked: view.mine, onchange: () => { view.mine = mineCb.checked; load(); } });
+  const mineBtn = h('button', {
+    type: 'button', class: 'chip' + (view.mine ? ' on' : ''), 'aria-pressed': String(view.mine),
+    onclick: () => { view.mine = !view.mine; mineBtn.classList.toggle('on', view.mine); mineBtn.setAttribute('aria-pressed', String(view.mine)); load(); },
+  }, 'Mes cours');
+  const legend = h('div', { class: 'legend' },
+    ...['planned', 'done', 'cancelled'].map((s) => h('span', { class: 'legend-item st-' + s }, STATUS_LABEL[s])));
   const modeBtn = (m, label) => h('button', {
     type: 'button', class: 'seg' + (view.mode === m ? ' active' : ''), 'aria-pressed': String(view.mode === m),
     onclick: () => { view.mode = m; syncSeg(); load(); },
@@ -45,20 +50,22 @@ export async function renderCalendar(root) {
   root.append(
     ...(nextCard ? [nextCard] : []),
     ...(tofill ? [tofill] : []),
-    h('div', { class: 'toolbar' },
-      h('div', { class: 'toolbar-group' },
-        button('‹', () => shift(-1), 'btn-icon', { 'aria-label': 'Précédent' }),
-        button('Aujourd’hui', () => { view.anchor = new Date(); load(); }),
-        button('›', () => shift(1), 'btn-icon', { 'aria-label': 'Suivant' })),
-      h('div', { class: 'seg-group', role: 'group', 'aria-label': 'Affichage' }, segWeek, segMonth),
-      button('Exporter (.ics)', exportIcs),
-      isAdmin() ? button('Générer les séances', () => generateModal(load), 'btn-primary') : null),
-    title,
-    h('div', { class: 'toolbar filters' },
-      h('div', { class: 'field inline' }, h('label', { for: 'f-course' }, 'Cours'), (courseSel.id = 'f-course', courseSel)),
-      h('label', { class: 'check' }, mineCb, ' Mes cours')),
-    h('div', { class: 'legend' },
-      ...['planned', 'done', 'cancelled'].map((s) => h('span', { class: 'legend-item st-' + s }, STATUS_LABEL[s]))),
+    h('div', { class: 'cal-bar' },
+      h('div', { class: 'cal-nav' },
+        button('‹', () => shift(-1), 'btn-icon', { 'aria-label': 'Période précédente' }),
+        title,
+        button('›', () => shift(1), 'btn-icon', { 'aria-label': 'Période suivante' })),
+      h('div', { class: 'cal-controls' },
+        h('div', { class: 'seg-group', role: 'group', 'aria-label': 'Affichage' }, segWeek, segMonth),
+        button('Aujourd’hui', () => { view.anchor = new Date(); load(); }, 'btn-sm'),
+        moreMenu([
+          ['Exporter vers mon agenda (.ics)', exportIcs],
+          ...(isAdmin() ? [['Générer les séances…', () => generateModal(load)]] : []),
+        ])),
+      h('div', { class: 'cal-filters' },
+        (courseSel.id = 'f-course', courseSel),
+        myIds.length ? mineBtn : null)),
+    legend,
     body);
 
   // Export : séances non annulées des 8 prochaines semaines, selon les filtres actifs
@@ -84,9 +91,8 @@ export async function renderCalendar(root) {
     let from, to;
     if (view.mode === 'week') { from = mondayOf(a); to = addDays(from, 6); }
     else { from = mondayOf(new Date(a.getFullYear(), a.getMonth(), 1)); to = addDays(from, 41); }
-    title.textContent = view.mode === 'week'
-      ? `Semaine du ${fmtShort(from)} au ${fmtShort(to)}`
-      : fmtMonth(a);
+    title.textContent = view.mode === 'week' ? weekLabel(from, to) : fmtMonth(a);
+    legend.hidden = view.mode !== 'month';
     clear(body).appendChild(loading());
     try {
       let q = sb.from('sessions')
@@ -110,6 +116,33 @@ export async function renderCalendar(root) {
   await load();
 }
 
+// « 30 nov. – 6 déc. 2026 » (année une seule fois, mois une seule fois si identique).
+function weekLabel(from, to) {
+  const dm = (d, opts) => d.toLocaleDateString('fr-FR', opts);
+  const sameMonth = from.getMonth() === to.getMonth();
+  const sameYear = from.getFullYear() === to.getFullYear();
+  const left = sameMonth ? String(from.getDate())
+    : dm(from, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${left} – ${dm(to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+}
+
+// Menu des actions rares (export, génération) : un toucher de plus, jamais pour une action fréquente.
+function moreMenu(items) {
+  const menu = h('details', { class: 'menu' },
+    h('summary', { class: 'btn btn-sm btn-icon', 'aria-label': 'Autres actions' }, '⋯'),
+    h('div', { class: 'menu-list', role: 'menu' },
+      items.map(([label, fn]) => h('button', {
+        type: 'button', class: 'menu-item', role: 'menuitem',
+        onclick: () => { menu.open = false; fn(); },
+      }, label))));
+  const outside = (e) => {
+    if (!menu.isConnected) { document.removeEventListener('click', outside); return; }
+    if (menu.open && !menu.contains(e.target)) menu.open = false;
+  };
+  document.addEventListener('click', outside);
+  return menu;
+}
+
 // Carte « prochaine séance » : accès direct au pointage depuis l'accueil.
 async function nextSessionCard(myIds) {
   try {
@@ -122,12 +155,12 @@ async function nextSessionCard(myIds) {
     if (!s) return null;
     const live = s.date === todayIso();
     return h('section', { class: 'card next-session', 'aria-label': 'Prochaine séance' },
-      h('div', { class: 'row-between' },
-        h('div', {},
-          h('p', { class: 'muted small' }, myIds.length ? 'Ma prochaine séance' : 'Prochaine séance', live ? ' · aujourd’hui' : ''),
-          h('h2', {}, `${s.course ? s.course.name : 'Cours'} · ${hm(s.start_time)}–${hm(s.end_time)}`),
-          h('p', { class: 'muted' }, fmtDay(parseDate(s.date)) + (s.course && s.course.location ? ' · ' + s.course.location : ''))),
-        h('a', { class: 'btn btn-primary', href: `#/seance/${s.id}` }, live ? 'Pointer les présences' : 'Ouvrir la séance')));
+      h('div', { class: 'next-main' },
+        h('p', { class: 'next-kicker' }, myIds.length ? 'Ma prochaine séance' : 'Prochaine séance', live ? ' · aujourd’hui' : ''),
+        h('h2', {}, s.course ? s.course.name : 'Cours'),
+        h('p', { class: 'next-when' }, `${fmtDay(parseDate(s.date))} · ${hm(s.start_time)}–${hm(s.end_time)}`),
+        s.course && s.course.location ? h('p', { class: 'muted small' }, s.course.location) : null),
+      h('a', { class: 'btn btn-primary next-cta', href: `#/seance/${s.id}` }, live ? 'Pointer les présences' : 'Ouvrir la séance'));
   } catch (e) { return null; }
 }
 
@@ -142,10 +175,11 @@ function groupByDate(sessions) {
 
 function sessionCard(s) {
   return h('a', { class: `sess st-${s.status}`, href: `#/seance/${s.id}` },
-    h('span', { class: 'sess-time' }, `${hm(s.start_time)}–${hm(s.end_time)}`),
+    h('span', { class: 'sess-top' },
+      h('span', { class: 'sess-time' }, `${hm(s.start_time)}–${hm(s.end_time)}`),
+      s.status !== 'planned' ? badge(STATUS_LABEL[s.status], 'st-' + s.status) : null),
     h('span', { class: 'sess-name' }, s.course ? s.course.name : 'Cours'),
-    h('span', { class: 'sess-instr' }, s.instructor ? fullName(s.instructor) : 'Aucun intervenant'),
-    s.status !== 'planned' ? badge(STATUS_LABEL[s.status], 'st-' + s.status) : null);
+    h('span', { class: 'sess-instr' + (s.instructor ? '' : ' none') }, s.instructor ? fullName(s.instructor) : 'Aucun intervenant'));
 }
 
 function weekView(monday, sessions) {

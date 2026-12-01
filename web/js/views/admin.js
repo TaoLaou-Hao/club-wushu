@@ -21,6 +21,9 @@ export async function renderAdmin(root) {
         onclick: () => { currentTab = key; drawTabs(); show(); },
       }, label));
     }
+    // Onglets sur une ligne défilante (mobile) : garder l'onglet actif visible.
+    const act = bar.querySelector('.tab.active');
+    if (act && act.scrollIntoView) requestAnimationFrame(() => act.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   async function show() {
     clear(panel).appendChild(loading());
@@ -30,7 +33,7 @@ export async function renderAdmin(root) {
       clear(panel).appendChild(box);
     } catch (e) { clear(panel); showError(e); panel.appendChild(emptyState('Chargement impossible.')); }
   }
-  root.append(h('h1', {}, 'Administration'), bar, panel);
+  root.append(h('h1', { class: 'page-title' }, 'Administration'), bar, panel);
   drawTabs();
   await show();
 }
@@ -41,29 +44,54 @@ const SECTIONS = { accounts, codes, belts, techniques, audit, rgpd };
 async function accounts(box) {
   const users = await unwrap(sb.rpc('list_users'));
   const again = () => { clear(box); return accounts(box); };
-  box.append(h('h2', {}, 'Comptes'), h('p', { class: 'muted' }, 'Rôles : En attente (aucun accès), Membre (voit uniquement son espace), Enseignant (gère ses cours et séances), Administrateur (accès complet). Les nouveaux comptes sont « En attente » sans code d’invitation.'));
-  const tbody = h('tbody');
+  // Comptes en attente d'abord (ce sont eux qu'il faut traiter), puis par nom.
+  const order = { pending: 0, admin: 1, teacher: 2, member: 3 };
+  users.sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9)
+    || (a.full_name || a.email || '').localeCompare(b.full_name || b.email || '', 'fr'));
+  const pending = users.filter((u) => u.role === 'pending').length;
+  box.append(
+    h('div', { class: 'row-between' },
+      h('h2', {}, `Comptes (${users.length})`),
+      pending ? badge(`${pending} en attente`, 'badge-warn') : null),
+    h('details', { class: 'help' },
+      h('summary', {}, 'À quoi correspondent les rôles ?'),
+      h('ul', { class: 'help-list' },
+        h('li', {}, h('strong', {}, 'En attente'), ' : aucun accès (nouveau compte sans code d’invitation).'),
+        h('li', {}, h('strong', {}, 'Membre'), ' : voit uniquement son espace.'),
+        h('li', {}, h('strong', {}, 'Enseignant'), ' : gère ses cours et ses séances.'),
+        h('li', {}, h('strong', {}, 'Administrateur'), ' : accès complet.'))));
+  const list = h('ul', { class: 'account-list' });
   for (const u of users) {
+    const me = u.id === state.user.id;
     const sel = selectEl(Object.entries(ROLE_LABEL), u.role, { 'aria-label': `Rôle de ${u.full_name || u.email}` });
     sel.addEventListener('change', async () => {
       try { await unwrap(sb.rpc('set_user_role', { p_user_id: u.id, p_role: sel.value })); toast('Rôle mis à jour.', 'success'); again(); }
       catch (e) { showError(e); sel.value = u.role; }
     });
-    tbody.appendChild(h('tr', {},
-      h('td', { 'data-label': 'Nom' }, u.full_name || '—'),
-      h('td', { 'data-label': 'Email' }, u.email),
-      h('td', { 'data-label': 'Rôle' }, sel),
-      h('td', { 'data-label': 'Inscrit le' }, fmtStamp(u.created_at)),
-      h('td', { 'data-label': 'Dernière connexion' }, fmtStamp(u.last_sign_in_at)),
-      h('td', {}, u.id === state.user.id ? h('span', { class: 'muted small' }, 'Vous') : button('Supprimer', async () => {
-        if (!(await confirmDialog({ title: 'Supprimer le compte', message: `Supprimer définitivement le compte de ${u.full_name || u.email} ?`, confirmLabel: 'Supprimer', danger: true }))) return;
-        try { await unwrap(sb.rpc('delete_user', { p_user_id: u.id })); toast('Compte supprimé.', 'success'); again(); }
-        catch (e) { showError(e); }
-      }, 'btn-sm btn-danger-outline'))));
+    const del = me ? null : button('Supprimer', async () => {
+      if (!(await confirmDialog({ title: 'Supprimer le compte', message: `Supprimer définitivement le compte de ${u.full_name || u.email} ?`, confirmLabel: 'Supprimer', danger: true }))) return;
+      try { await unwrap(sb.rpc('delete_user', { p_user_id: u.id })); toast('Compte supprimé.', 'success'); again(); }
+      catch (e) { showError(e); }
+    }, 'btn-sm btn-ghost btn-danger-text', { 'aria-label': `Supprimer le compte de ${u.full_name || u.email}` });
+    list.appendChild(h('li', { class: 'account' + (u.role === 'pending' ? ' is-pending' : '') },
+      h('div', { class: 'account-head' },
+        h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(u.full_name || u.email)),
+        h('div', { class: 'account-id' },
+          h('span', { class: 'account-name' }, u.full_name || 'Sans nom', me ? h('span', { class: 'you' }, ' · vous') : null),
+          h('span', { class: 'account-email' }, u.email))),
+      h('div', { class: 'account-role' }, sel, del),
+      h('p', { class: 'account-meta' },
+        `Inscrit le ${shortStamp(u.created_at)} · Dernière connexion : ${u.last_sign_in_at ? shortStamp(u.last_sign_in_at) : 'jamais'}`)));
   }
-  box.append(h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
-    h('thead', {}, h('tr', {}, ['Nom', 'Email', 'Rôle', 'Inscrit le', 'Dernière connexion', ''].map((t) => h('th', { scope: 'col' }, t)))), tbody)));
+  box.append(list);
 }
+
+function initials(s) {
+  const parts = String(s || '?').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+// « 16/11/2026 » ; l'heure n'apporte rien pour une inscription ou une connexion.
+function shortStamp(v) { return new Date(v).toLocaleDateString('fr-FR'); }
 
 // ---------------------------------------------------------------- Codes enseignant
 async function codes(box) {

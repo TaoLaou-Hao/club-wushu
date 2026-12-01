@@ -107,8 +107,8 @@ function buildShell() {
   root.append(
     h('button', { type: 'button', class: 'skip-link', onclick: () => { viewBox.focus(); } }, 'Aller au contenu'),
     h('header', { class: 'topbar' },
-      h('a', { class: 'brand', href: auth.isStaff() ? '#/calendrier' : '#/espace' }, 'Club Wushu – Section technique'),
-      h('span', { class: 'who' }, v ? v.name : (p.full_name || 'Utilisateur'), ' ',
+      h('a', { class: 'brand', href: auth.isStaff() ? '#/calendrier' : '#/espace' }, 'Club Wushu', h('span', { class: 'brand-sub' }, ' – Section technique')),
+      h('span', { class: 'who' }, h('span', { class: 'who-name' }, v ? v.name : (p.full_name || 'Utilisateur')), ' ',
         badge(ROLE_LABEL[role] || role, role === 'admin' ? 'badge-admin' : 'badge-teacher')),
       navEl),
     v ? h('div', { class: 'preview-bar', role: 'status' },
