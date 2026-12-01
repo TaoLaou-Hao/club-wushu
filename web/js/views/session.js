@@ -21,6 +21,11 @@ export async function renderSession(root, { id }) {
     sb.rpc('my_member_id'),
   ]);
   if (canRes.error) throw canRes.error;
+  // Renforts (migration 009) : facultatif, l'absence de la table n'empêche pas l'affichage
+  let helpers = [];
+  try {
+    helpers = await unwrap(sb.from('session_helpers').select('member_id,member:members(id,first_name,last_name)').eq('session_id', id));
+  } catch { helpers = []; }
   // Réponses des membres (staff uniquement) : une erreur n'empêche pas l'affichage
   const rsvp = new Map();
   try {
@@ -62,8 +67,21 @@ export async function renderSession(root, { id }) {
         badge(STATUS_LABEL[s.status], 'st-' + s.status)),
       h('p', {}, fmtLong(s.date), ' · ', `${hm(s.start_time)}–${hm(s.end_time)}`),
       h('p', { class: 'muted' }, [s.course && s.course.location, s.course && s.course.level].filter(Boolean).join(' · ')));
-    if (canManage && s.status !== 'done') {
-      header.append(h('div', { class: 'btn-row' }, button('Marquer terminée', () => setStatus('done'), 'btn-primary')));
+    const iAmQualified = !!myMemberId && quals.some((q) => q.member_id === myMemberId);
+    const involved = s.instructor_id === myMemberId || helpers.some((x) => x.member_id === myMemberId);
+    const row = h('div', { class: 'btn-row' });
+    if (canManage && s.status !== 'done') row.append(button('Marquer terminée', () => setStatus('done'), 'btn-primary'));
+    if (canManage && iAmQualified && !involved && s.status === 'planned') {
+      row.append(s.instructor_id
+        ? button('Je viens en renfort', () => addHelper(myMemberId))
+        : button('Je prends ce cours', () => setInstructor(myMemberId)));
+    }
+    if (row.childNodes.length) header.append(row);
+    const team = [s.instructor_id ? quals.find((q) => q.member_id === s.instructor_id) : null].filter(Boolean).map((q) => fullName(q.member));
+    if (team.length || helpers.length) {
+      header.append(h('p', { class: 'muted small' },
+        team.length ? `Intervenant : ${team[0]}` : 'Pas d’intervenant principal',
+        helpers.length ? ` · Renfort${helpers.length > 1 ? 's' : ''} : ${helpers.map((x) => fullName(x.member)).join(', ')}` : ''));
     }
     // Actions rares : repliées pour ne pas encombrer l'écran
     const more = [
@@ -120,14 +138,47 @@ export async function renderSession(root, { id }) {
       instrBox.appendChild(h('div', { class: 'btn-row' }, button('Je prends ce cours', () => setInstructor(myMemberId), 'btn-primary')));
     }
     if (!quals.length) instrBox.appendChild(h('p', { class: 'muted small' }, 'Aucune personne habilitée pour ce cours (voir la page Cours).'));
+
+    // Renforts
+    instrBox.appendChild(h('h2', { class: 'h-small' }, 'Renforts'));
+    if (!helpers.length) instrBox.appendChild(h('p', { class: 'muted small' }, 'Aucun renfort.'));
+    else {
+      instrBox.appendChild(h('ul', { class: 'plain-list' }, helpers.map((x) => h('li', { class: 'row-between' },
+        h('span', {}, fullName(x.member)),
+        canManage ? button('Retirer', () => removeHelper(x.member_id), 'btn-sm btn-ghost') : null))));
+    }
+    const candidates = quals.filter((q) => q.member && q.member_id !== s.instructor_id && !helpers.some((x) => x.member_id === q.member_id));
+    if (canManage && candidates.length) {
+      const add = selectEl([['', 'Ajouter un renfort…'], ...candidates.map((q) => [q.member_id, fullName(q.member)])], '', { 'aria-label': 'Ajouter un renfort' });
+      add.addEventListener('change', () => { if (add.value) addHelper(add.value); });
+      instrBox.appendChild(h('div', { class: 'btn-row' }, add));
+    }
+  }
+  async function addHelper(mid) {
+    try {
+      await unwrap(sb.from('session_helpers').insert({ session_id: id, member_id: mid }));
+      const q = quals.find((x) => x.member_id === mid);
+      helpers.push({ member_id: mid, member: q ? q.member : { first_name: '', last_name: '' } });
+      toast(mid === myMemberId ? 'Vous êtes noté en renfort.' : 'Renfort ajouté.', 'success');
+    } catch (e) { showError(e); }
+    drawHeader(); drawInstructor();
+  }
+  async function removeHelper(mid) {
+    try {
+      await unwrap(sb.from('session_helpers').delete().eq('session_id', id).eq('member_id', mid));
+      helpers = helpers.filter((x) => x.member_id !== mid);
+      toast('Renfort retiré.', 'success');
+    } catch (e) { showError(e); }
+    drawHeader(); drawInstructor();
   }
   async function setInstructor(pid) {
     try {
       await unwrap(sb.from('sessions').update({ instructor_id: pid }).eq('id', id));
       s.instructor_id = pid;
+      helpers = helpers.filter((x) => x.member_id !== pid);
       toast('Intervenant mis à jour.', 'success');
     } catch (e) { showError(e); }
-    drawInstructor();
+    drawHeader(); drawInstructor();
   }
 
   // ===== Présences =====
